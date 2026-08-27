@@ -1,0 +1,31 @@
+{
+  "name": "medium_18_deliveries",
+  "depot": {"x": 0.0, "y": 0.0},
+  "deliveries": [
+    {"id":"P01","x":1.0,"y":2.0,"demand_kg":0.7,"service_time_min":1.0,"priority":1},
+    {"id":"P02","x":2.5,"y":4.5,"demand_kg":0.8,"service_time_min":1.0,"priority":2},
+    {"id":"P03","x":4.5,"y":5.0,"demand_kg":0.6,"service_time_min":1.2,"priority":1},
+    {"id":"P04","x":6.0,"y":3.0,"demand_kg":0.9,"service_time_min":1.0,"priority":1},
+    {"id":"P05","x":5.5,"y":0.5,"demand_kg":0.7,"service_time_min":0.8,"priority":3},
+    {"id":"P06","x":6.5,"y":-2.5,"demand_kg":0.8,"service_time_min":1.0,"priority":1},
+    {"id":"P07","x":4.0,"y":-4.0,"demand_kg":0.6,"service_time_min":1.1,"priority":2},
+    {"id":"P08","x":1.5,"y":-5.5,"demand_kg":0.9,"service_time_min":1.0,"priority":1},
+    {"id":"P09","x":-1.5,"y":-5.0,"demand_kg":0.7,"service_time_min":1.0,"priority":1},
+    {"id":"P10","x":-4.0,"y":-4.5,"demand_kg":0.8,"service_time_min":1.0,"priority":2},
+    {"id":"P11","x":-6.0,"y":-2.0,"demand_kg":0.6,"service_time_min":1.0,"priority":1},
+    {"id":"P12","x":-5.5,"y":1.0,"demand_kg":0.7,"service_time_min":1.2,"priority":1},
+    {"id":"P13","x":-4.0,"y":4.0,"demand_kg":0.9,"service_time_min":1.0,"priority":3},
+    {"id":"P14","x":-1.5,"y":5.5,"demand_kg":0.6,"service_time_min":1.0,"priority":1},
+    {"id":"P15","x":0.0,"y":7.0,"demand_kg":0.7,"service_time_min":1.1,"priority":2},
+    {"id":"P16","x":3.0,"y":7.0,"demand_kg":0.8,"service_time_min":1.0,"priority":1},
+    {"id":"P17","x":-7.0,"y":3.5,"demand_kg":0.7,"service_time_min":1.0,"priority":1},
+    {"id":"P18","x":7.5,"y":2.0,"demand_kg":0.8,"service_time_min":0.9,"priority":2}
+  ],
+  "drones": [
+    {"id":"D1","speed_kmh":46.0,"max_range_km":34.0,"max_payload_kg":4.2,"max_deliveries":5,"available_from_min":0.0},
+    {"id":"D2","speed_kmh":42.0,"max_range_km":34.0,"max_payload_kg":4.2,"max_deliveries":5,"available_from_min":0.0},
+    {"id":"D3","speed_kmh":50.0,"max_range_km":34.0,"max_payload_kg":4.2,"max_deliveries":5,"available_from_min":1.0},
+    {"id":"D4","speed_kmh":40.0,"max_range_km":30.0,"max_payload_kg":3.4,"max_deliveries":4,"available_from_min":3.0}
+  ],
+  "metadata": {"description": "Scenariusz średni do porównań", "coordinate_unit": "km"}
+}

@@ -1,0 +1,113 @@
+{
+  "algorithm": "genetic_algorithm",
+  "routes": [
+    {
+      "drone_id": "D1",
+      "delivery_ids": [
+        "P04",
+        "P18",
+        "P05",
+        "P06",
+        "P07"
+      ],
+      "distance_km": 22.745587427314774,
+      "empty_distance_km": 5.656854249492381,
+      "payload_kg": 3.8,
+      "travel_time_min": 29.668157513888836,
+      "service_time_min": 4.8,
+      "start_time_min": 0.0,
+      "completion_time_min": 34.46815751388883,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D2",
+      "delivery_ids": [
+        "P08",
+        "P09",
+        "P10",
+        "P11"
+      ],
+      "distance_km": 20.817885586494373,
+      "empty_distance_km": 6.324555320336759,
+      "payload_kg": 3.0,
+      "travel_time_min": 29.73983655213482,
+      "service_time_min": 4.0,
+      "start_time_min": 0.0,
+      "completion_time_min": 33.73983655213482,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D3",
+      "delivery_ids": [
+        "P12",
+        "P17",
+        "P13",
+        "P14",
+        "P01"
+      ],
+      "distance_km": 20.99973371476499,
+      "empty_distance_km": 2.23606797749979,
+      "payload_kg": 3.5999999999999996,
+      "travel_time_min": 25.19968045771799,
+      "service_time_min": 5.2,
+      "start_time_min": 1.0,
+      "completion_time_min": 31.399680457717988,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D4",
+      "delivery_ids": [
+        "P15",
+        "P16",
+        "P03",
+        "P02"
+      ],
+      "distance_km": 19.70936788330233,
+      "empty_distance_km": 5.1478150704935,
+      "payload_kg": 2.9,
+      "travel_time_min": 29.564051824953495,
+      "service_time_min": 4.3,
+      "start_time_min": 3.0,
+      "completion_time_min": 36.86405182495349,
+      "feasible": true,
+      "violations": []
+    }
+  ],
+  "unassigned_delivery_ids": [],
+  "total_distance_km": 84.27257461187646,
+  "empty_distance_km": 19.36529261782243,
+  "total_duration_min": 132.47172634869514,
+  "makespan_min": 36.86405182495349,
+  "objective_value": 101.23470461524381,
+  "feasible": true,
+  "metadata": {
+    "structural_violations": 0,
+    "route_violations": 0,
+    "population_size": 80,
+    "generations_executed": 105,
+    "seed": 42,
+    "chromosome": [
+      "P12",
+      "P04",
+      "P18",
+      "P17",
+      "P05",
+      "P06",
+      "P13",
+      "P07",
+      "P08",
+      "P09",
+      "P14",
+      "P10",
+      "P11",
+      "P01",
+      "P15",
+      "P16",
+      "P03",
+      "P02"
+    ]
+  }
+}

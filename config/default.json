@@ -1,0 +1,19 @@
+{
+  "objective_weights": {
+    "total_distance": 1.0,
+    "makespan": 0.25,
+    "empty_distance": 0.4,
+    "unassigned_delivery": 10000.0,
+    "constraint_violation": 10000.0
+  },
+  "genetic_algorithm": {
+    "population_size": 80,
+    "generations": 160,
+    "crossover_rate": 0.9,
+    "mutation_rate": 0.25,
+    "tournament_size": 3,
+    "elite_size": 4,
+    "stagnation_generations": 45,
+    "seed": 42
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "algorithm": "nearest_neighbor",
+  "routes": [
+    {
+      "drone_id": "D1",
+      "delivery_ids": [
+        "P05",
+        "P18",
+        "P04",
+        "P06"
+      ],
+      "distance_km": 22.312330793511315,
+      "empty_distance_km": 6.96419413859206,
+      "payload_kg": 3.2,
+      "travel_time_min": 29.103040165449542,
+      "service_time_min": 3.7,
+      "start_time_min": 0.0,
+      "completion_time_min": 32.803040165449545,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D2",
+      "delivery_ids": [
+        "P13",
+        "P14",
+        "P10",
+        "P09",
+        "P11"
+      ],
+      "distance_km": 33.16248625128832,
+      "empty_distance_km": 6.324555320336759,
+      "payload_kg": 3.6,
+      "travel_time_min": 47.37498035898332,
+      "service_time_min": 5.0,
+      "start_time_min": 0.0,
+      "completion_time_min": 52.37498035898332,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D3",
+      "delivery_ids": [
+        "P01",
+        "P15",
+        "P16",
+        "P12",
+        "P17"
+      ],
+      "distance_km": 31.481127383106895,
+      "empty_distance_km": 7.826237921249264,
+      "payload_kg": 3.5999999999999996,
+      "travel_time_min": 37.777352859728275,
+      "service_time_min": 5.3,
+      "start_time_min": 1.0,
+      "completion_time_min": 44.07735285972827,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D4",
+      "delivery_ids": [
+        "P02",
+        "P03",
+        "P07",
+        "P08"
+      ],
+      "distance_km": 24.839599144880644,
+      "empty_distance_km": 5.70087712549569,
+      "payload_kg": 2.9,
+      "travel_time_min": 37.25939871732096,
+      "service_time_min": 4.3,
+      "start_time_min": 3.0,
+      "completion_time_min": 44.55939871732096,
+      "feasible": true,
+      "violations": []
+    }
+  ],
+  "unassigned_delivery_ids": [],
+  "total_distance_km": 111.79554357278718,
+  "empty_distance_km": 26.815864505673773,
+  "total_duration_min": 169.8147721014821,
+  "makespan_min": 52.37498035898332,
+  "objective_value": 135.61563446480253,
+  "feasible": true,
+  "metadata": {
+    "round_robin": true,
+    "structural_violations": 0,
+    "route_violations": 0
+  }
+}

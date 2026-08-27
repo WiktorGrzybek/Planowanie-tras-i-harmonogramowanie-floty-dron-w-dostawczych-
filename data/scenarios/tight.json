@@ -1,0 +1,24 @@
+{
+  "name": "tight_constraints_12_deliveries",
+  "depot": {"x": 0.0, "y": 0.0},
+  "deliveries": [
+    {"id":"P01","x":1.0,"y":6.5,"demand_kg":0.8,"service_time_min":1.0,"priority":1},
+    {"id":"P02","x":3.5,"y":5.8,"demand_kg":0.9,"service_time_min":1.0,"priority":2},
+    {"id":"P03","x":6.8,"y":2.2,"demand_kg":0.8,"service_time_min":1.0,"priority":1},
+    {"id":"P04","x":6.0,"y":-3.0,"demand_kg":0.7,"service_time_min":1.0,"priority":1},
+    {"id":"P05","x":2.5,"y":-6.5,"demand_kg":0.8,"service_time_min":1.0,"priority":2},
+    {"id":"P06","x":-2.0,"y":-6.8,"demand_kg":0.9,"service_time_min":1.0,"priority":1},
+    {"id":"P07","x":-5.8,"y":-3.5,"demand_kg":0.7,"service_time_min":1.0,"priority":1},
+    {"id":"P08","x":-6.7,"y":1.5,"demand_kg":0.8,"service_time_min":1.0,"priority":3},
+    {"id":"P09","x":-4.0,"y":5.8,"demand_kg":0.9,"service_time_min":1.0,"priority":1},
+    {"id":"P10","x":0.5,"y":3.0,"demand_kg":0.7,"service_time_min":1.0,"priority":1},
+    {"id":"P11","x":3.0,"y":0.5,"demand_kg":0.8,"service_time_min":1.0,"priority":2},
+    {"id":"P12","x":-3.0,"y":0.0,"demand_kg":0.8,"service_time_min":1.0,"priority":1}
+  ],
+  "drones": [
+    {"id":"D1","speed_kmh":43.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":0.0},
+    {"id":"D2","speed_kmh":45.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":0.0},
+    {"id":"D3","speed_kmh":40.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":2.0}
+  ],
+  "metadata": {"description": "Scenariusz z ciasnymi ograniczeniami", "coordinate_unit": "km"}
+}

@@ -1,0 +1,20 @@
+{
+  "name": "small_8_deliveries",
+  "depot": {"x": 0.0, "y": 0.0},
+  "deliveries": [
+    {"id": "P01", "x": 1.0, "y": 3.5, "demand_kg": 0.8, "service_time_min": 1.0, "priority": 1},
+    {"id": "P02", "x": 2.2, "y": 4.0, "demand_kg": 0.7, "service_time_min": 1.2, "priority": 2},
+    {"id": "P03", "x": 4.2, "y": 1.2, "demand_kg": 0.9, "service_time_min": 1.0, "priority": 1},
+    {"id": "P04", "x": 5.0, "y": 2.8, "demand_kg": 0.6, "service_time_min": 0.8, "priority": 1},
+    {"id": "P05", "x": -2.0, "y": 4.0, "demand_kg": 0.7, "service_time_min": 1.0, "priority": 3},
+    {"id": "P06", "x": -4.0, "y": 2.0, "demand_kg": 0.8, "service_time_min": 1.0, "priority": 1},
+    {"id": "P07", "x": -3.5, "y": -2.5, "demand_kg": 0.6, "service_time_min": 1.1, "priority": 1},
+    {"id": "P08", "x": 2.5, "y": -3.0, "demand_kg": 0.9, "service_time_min": 1.0, "priority": 2}
+  ],
+  "drones": [
+    {"id": "D1", "speed_kmh": 45.0, "max_range_km": 24.0, "max_payload_kg": 3.2, "max_deliveries": 4, "available_from_min": 0.0},
+    {"id": "D2", "speed_kmh": 40.0, "max_range_km": 24.0, "max_payload_kg": 3.2, "max_deliveries": 4, "available_from_min": 0.0},
+    {"id": "D3", "speed_kmh": 50.0, "max_range_km": 20.0, "max_payload_kg": 2.4, "max_deliveries": 3, "available_from_min": 2.0}
+  ],
+  "metadata": {"description": "Scenariusz demonstracyjny", "coordinate_unit": "km"}
+}
