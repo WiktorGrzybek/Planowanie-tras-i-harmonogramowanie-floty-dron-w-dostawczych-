@@ -1,40 +1,43 @@
 # Stan bieżący projektu
 
-## Ukończona przebudowa modelu i infrastruktury badawczej
+## Wersja 0.4.0 — przygotowanie finalnego protokołu
 
-- zabezpieczono pierwotną wersję w historii Git i wykonano baseline,
-- zastąpiono pojedynczą trasę strukturą `TripPlan -> DroneSchedule -> Solution`,
-- dodano wiele kolejnych misji jednego drona,
-- dodano `turnaround_time_min` do modeli, JSON i SQLite,
-- ograniczenia zasięgu, udźwigu i liczby dostaw są sprawdzane dla każdej misji,
-- nearest neighbor i dekoder GA tworzą harmonogramy wielomisyjne i reagują na
-  wybrane kryterium,
-- priorytet dostawy nie wpływa obecnie na żaden algorytm,
-- rozdzielono minimalizację dystansu i makespanu na osobne uruchomienia,
-- pusty dystans jest raportowany, ale nie jest drugi raz dodawany do celu,
-- makespan uwzględnia tylko drony wykonujące co najmniej jedną misję,
-- średnia populacji GA uwzględnia wszystkie osobniki, także duplikaty,
-- domyślny GA ma losową inicjalizację niezależną od NN; zasiewanie NN jest tylko
-  jawnym wariantem konfiguracyjnym,
-- odrzucane są wartości `NaN` i nieskończoności w danych wejściowych,
-- konfiguracje z `config/default.json` i `config/experiment.json` są faktycznie
-  wczytywane przez program,
-- generator tworzy 24 instancje tuningowe i 60 rozłącznych instancji testowych,
-- runner obsługuje oba cele, 30 uruchomień GA, czas, seedy, pełną konfigurację,
-  snapshot środowiska, checkpoint po każdym wierszu i bezpieczne wznowienie,
-- strojenie korzysta wyłącznie ze splitu `tuning` i wybiera konfigurację osobno
-  dla dystansu oraz makespanu,
-- analiza agreguje powtórzenia GA medianą na poziomie scenariusza, a następnie
-  liczy IQR, bootstrapowy 95% CI, test Wilcoxona i korelację rangowo-biseryjną,
-- zaktualizowano CLI, raporty, wizualizacje, scenariusze, dokumentację i testy.
+Ukończono model wielomisyjny `TripPlan -> DroneSchedule -> Solution`, obsługę
+wielu kolejnych misji jednego drona, `turnaround_time_min`, osobne cele
+`total_distance` i `makespan`, JSON, SQLite, CLI oraz wizualizacje tras i
+harmonogramów. Nearest neighbor i GA respektują ograniczenia każdej misji, a
+priorytet dostawy nie wpływa na główne porównanie.
 
-## Następny krok
+Gotowa infrastruktura badawcza obejmuje:
 
-1. Uruchomić strojenie na gotowych 24 instancjach i zatwierdzić parametry GA.
-2. Zamrozić konfigurację po konsultacji z promotorem.
-3. Uruchomić właściwy benchmark testowy (3720 wierszy).
-4. Wykonać analizę statystyczną i dopiero te wyniki opisać jako końcowe.
+- deterministyczny generator 24 instancji tuningowych i 60 testowych,
+- manifest z SHA-256, rozłączne seedy i pełny walidator integralności,
+- runner z checkpointem po każdym wierszu i ścisłym snapshotem danych,
+  konfiguracji, protokołu, środowiska oraz commita Git,
+- wznowienie odrzucające zmieniony manifest, scenariusz lub konfigurację,
+- sześciu kandydatów GA o nominalnym budżecie 12 000 ocen każdy,
+- wybór konfiguracji osobno dla obu celów, tylko na splicie `tuning`,
+- rejestrację pokoleń, wszystkich żądań fitness, unikalnych chromosomów i early
+  stopping,
+- analizę agregującą 30 powtórzeń GA medianą przed parowaniem z NN,
+- test Wilcoxona z SciPy, korelację rangowo-biseryjną, bootstrapowy CI i
+  korektę Holma,
+- ścisłą kontrolę kompletności i jawny tryb diagnostyczny
+  `--allow-incomplete`,
+- automatyczne raporty, tabele, wykresy strojenia i wyników,
+- polecenie preflight sprawdzające krótki przepływ wraz z resume.
 
-Wyniki w `results/baseline`, `results/demo_distance` i `results/demo_makespan`
-nie są wynikami końcowego eksperymentu badawczego. Nieaktualny `results/demo`
-został zastąpiony tymi dwoma jednoznacznie nazwanymi zestawami.
+`results/baseline`, `results/demo_distance`, `results/demo_makespan` i
+`results/preflight` nie są wynikami końcowego eksperymentu. Preflight jest
+wyraźnie diagnostyczny.
+
+## Następne kroki
+
+1. Ponownie zaudytować kod, protokół i założenia generatora.
+2. Uruchomić pełne strojenie wyłącznie na 24 instancjach `tuning`.
+3. Zamrozić osobne konfiguracje dla dystansu i makespanu.
+4. Uruchomić benchmark testowy dający 3720 wierszy.
+5. Wykonać końcową analizę i dopiero potem rozpocząć dokument pracy w Wordzie.
+
+Na obecnym etapie nie uruchomiono pełnego strojenia, właściwego benchmarku ani
+końcowej analizy. Nie utworzono też dokumentu DOCX pracy inżynierskiej.

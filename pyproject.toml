@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drone-fleet-sim"
-version = "0.3.0"
+version = "0.4.0"
 description = "Symulator planowania tras i harmonogramowania niewielkiej floty dronów dostawczych"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26",
-  "matplotlib>=3.8"
+  "matplotlib>=3.8",
+  "scipy>=1.13"
 ]
 
 [project.optional-dependencies]

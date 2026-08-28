@@ -99,6 +99,13 @@ def test_genetic_algorithm_is_reproducible_valid_and_multi_trip() -> None:
     assert len(first.solution.schedules[0].trips) == 2
     assert first.solution.objective_value == second.solution.objective_value
     assert first.best_history == second.best_history
+    assert first.fitness_evaluation_requests == (
+        config.population_size * first.generations_executed
+    )
+    assert first.unique_chromosomes_evaluated <= first.fitness_evaluation_requests
+    assert first.early_stopped == (
+        first.generations_executed < config.generations
+    )
 
 
 def test_both_algorithms_support_makespan_as_separate_objective() -> None:

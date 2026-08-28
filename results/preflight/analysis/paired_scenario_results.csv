@@ -1,0 +1,3 @@
+scenario,objective_metric,size,spatial_distribution,constraint_profile,nn_value,ga_median_value,difference_nn_minus_ga,improvement_percent,nn_runtime_sec,ga_median_runtime_sec,nn_feasible,ga_feasible_runs,ga_total_runs,ga_feasibility_rate,nn_empty_distance_km,ga_median_empty_distance_km,nn_trip_count,ga_median_trip_count
+tuning_n10_clustered_normal_r01,makespan,10,clustered,normal,32.6092156217,31.445684474399997,1.1635311473000058,3.568105289002189,0.0040277,0.0261602,True,2,2,1.0,17.7987198894,5.46079112594,2,2.0
+tuning_n10_clustered_normal_r01,total_distance,10,clustered,normal,36.0883952651,39.3077024643,-3.219307199200003,-8.920616102632023,0.0034358,0.022705950000000003,True,2,2,1.0,14.1461499369,9.984908654425,2,2.0

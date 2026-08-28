@@ -1,29 +1,21 @@
-# Model badawczy — wersja po pierwszej przebudowie
+# Model badawczy
 
-## Zakres
+## Problem i zakres
 
-Badany jest statyczny, deterministyczny problem planowania tras dronów z jednym
-magazynem. Flota jest heterogeniczna. Dron może po powrocie do magazynu przejść
-przygotowanie techniczne i wykonać kolejną misję.
+Badany jest statyczny i deterministyczny problem planowania tras oraz
+harmonogramowania heterogenicznej floty dronów na euklidesowej mapie 2D.
+Wszystkie misje rozpoczynają się i kończą w jednym wspólnym magazynie.
 
-## Założenia
-
-1. Współrzędne są wyrażone w kilometrach na płaszczyźnie euklidesowej.
-2. Każda misja rozpoczyna się i kończy w magazynie.
-3. Jedna misja może obsłużyć wiele dostaw.
-4. Jeden dron może wykonać wiele misji sekwencyjnie.
-5. Dla każdej misji niezależnie obowiązuje maksymalny zasięg, udźwig i liczba dostaw.
-6. Czas kolejnej misji zaczyna się po powrocie i upływie `turnaround_time_min`.
-7. Każda dostawa ma zostać przypisana dokładnie raz.
-8. Pogoda, przeszkody, kolizje, strefy zakazu lotów i okna czasowe są poza zakresem.
-9. Pole `priority` nie wpływa na optymalizację w badaniu głównym.
+Dostawa ma identyfikator, współrzędne, masę i czas obsługi. Dron ma prędkość,
+zasięg, udźwig, limit dostaw na misję, czas dostępności oraz techniczny czas
+przygotowania `turnaround_time_min`. Jedna misja może obsłużyć wiele dostaw, a
+jeden dron może wykonać wiele kolejnych misji. Każda dostawa musi zostać
+przydzielona dokładnie raz.
 
 Zasięg `max_range_km` dotyczy pełnej pętli magazyn–klienci–magazyn i jest
-sprawdzany od nowa dla każdej misji. Powrót do magazynu, przygotowanie techniczne
-i rozpoczęcie następnej misji oznaczają przyjęcie pełnej wymiany lub odnowienia
-źródła energii. Zakresy `turnaround_time_min` są jawne w protokole; wartość 5 min
-w scenariuszach demonstracyjnych pozostaje roboczym założeniem technicznym.
-Przed badaniem końcowym należy je uzasadnić źródłem lub objąć analizą wrażliwości.
+sprawdzany oddzielnie dla każdej misji. Po powrocie i przygotowaniu technicznym
+przyjmowane jest pełne odnowienie źródła energii; projekt nie modeluje
+szczegółowej fizyki baterii.
 
 ## Struktura rozwiązania
 
@@ -34,24 +26,43 @@ Solution
         └── delivery_ids [jedna lub wiele dostaw]
 ```
 
-## Funkcje celu
+Harmonogram uwzględnia `available_from_min`, czas lotu, czasy obsługi i przerwy
+techniczne. Makespan jest najpóźniejszym końcem pracy wśród dronów, które
+wykonały przynajmniej jedną misję.
 
-Główne uruchomienia stosują pojedyncze kryterium:
+## Algorytmy i kryteria
 
-- łączny dystans: suma pełnych długości wszystkich misji,
-- makespan: najpóźniejszy czas zakończenia wśród aktywnych dronów.
+Nearest neighbor jest szybkim algorytmem bazowym. Prosty algorytm genetyczny
+korzysta z reprezentacji permutacyjnej, krzyżowania OX oraz mutacji swap i
+inversion. Operatory zachowują poprawność permutacji. Sztuczna procedura repair,
+2-opt i insertion nie należą do głównej metody; mogą być rozpatrzone jedynie w
+przyszłości.
 
-Pusty powrót do magazynu jest częścią pełnego dystansu. Jest raportowany osobno,
-ale nie jest ponownie dodawany do celu. Kary za brak przypisania lub naruszenia
-ograniczeń służą wyłącznie ocenie rozwiązań niewykonalnych.
+Każde uruchomienie minimalizuje dokładnie jedno kryterium:
 
-## Metryki raportowane
+- `total_distance` — sumę pełnych długości wszystkich misji w km,
+- `makespan` — czas zakończenia całego harmonogramu w min.
 
-- wykonalność,
-- łączny dystans,
-- makespan,
-- pusty dystans,
-- łączny czas lotu, obsługi i przygotowań,
-- liczba misji,
-- liczba nieprzydzielonych dostaw,
-- seed i parametry GA.
+Kilometry i minuty nie są łączone. Pusty powrót jest częścią pełnej trasy,
+dlatego `empty_distance_km` jest raportowany osobno, lecz nie jest ponownie
+dodawany do celu. Kary za brak przypisania lub naruszenie ograniczeń służą
+wyłącznie ocenie rozwiązań niewykonalnych. Pole `priority` nie wpływa na główne
+porównanie.
+
+## Metryki
+
+Raportowane są: wartość celu, łączny i pusty dystans, makespan, czasy lotu,
+obsługi i przygotowań, liczba misji, wykonalność, nieprzydzielone dostawy,
+runtime, seed i pełna konfiguracja GA. Dla GA rejestrowane są również liczba
+wykonanych pokoleń, wszystkie żądania oceny fitness, liczba unikalnych
+chromosomów rzeczywiście ocenionych oraz wystąpienie early stopping.
+
+Jednostką głównej analizy statystycznej jest scenariusz. Trzydzieści powtórzeń
+GA służy do wyznaczenia jednej mediany scenariuszowej i nie jest traktowane jako
+trzydzieści niezależnych scenariuszy.
+
+## Poza zakresem
+
+Główna wersja nie obejmuje pogody i wiatru, przeszkód i kolizji, stref zakazu
+lotów, map GPS, okien czasowych, dynamicznych zamówień, szczegółowego modelu
+energii, uczenia maszynowego, GUI ani lotów rzeczywistych dronów.

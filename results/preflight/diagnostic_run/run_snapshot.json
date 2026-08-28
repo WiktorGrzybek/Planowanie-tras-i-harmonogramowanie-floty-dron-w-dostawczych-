@@ -1,0 +1,216 @@
+{
+  "started_at_utc": "2026-08-28T17:19:59.815063+00:00",
+  "configuration": {
+    "protocol": {
+      "protocol_version": "1.0.0",
+      "sizes": [
+        10,
+        25,
+        50
+      ],
+      "spatial_distributions": [
+        "uniform",
+        "clustered"
+      ],
+      "constraint_profiles": [
+        "normal",
+        "tight"
+      ],
+      "test_replicas": 5,
+      "tuning_replicas": 2,
+      "split_seed_bases": {
+        "tuning": 20000,
+        "test": 10000
+      },
+      "objectives": [
+        "total_distance",
+        "makespan"
+      ],
+      "ga_repetitions": 30,
+      "ga_seed_base": 300000,
+      "generator_version": "1.0.0",
+      "generator": {
+        "map_half_width_km": {
+          "normal": 10.0,
+          "tight": 7.5
+        },
+        "cluster_count": 3,
+        "cluster_std_fraction": 0.14,
+        "delivery": {
+          "normal": {
+            "demand_kg": [
+              0.35,
+              1.25
+            ],
+            "service_time_min": [
+              0.5,
+              1.5
+            ]
+          },
+          "tight": {
+            "demand_kg": [
+              0.7,
+              1.4
+            ],
+            "service_time_min": [
+              0.75,
+              1.75
+            ]
+          }
+        },
+        "fleet_size_by_delivery_count": {
+          "10": 2,
+          "25": 4,
+          "50": 6
+        },
+        "drone_profiles": {
+          "normal": {
+            "speed_kmh": [
+              42.0,
+              58.0
+            ],
+            "max_range_km": [
+              32.0,
+              38.0
+            ],
+            "max_payload_kg": [
+              4.0,
+              5.0
+            ],
+            "max_deliveries": [
+              5,
+              7
+            ],
+            "available_from_min": [
+              0.0,
+              2.0
+            ],
+            "turnaround_time_min": [
+              4.0,
+              6.0
+            ]
+          },
+          "tight": {
+            "speed_kmh": [
+              38.0,
+              52.0
+            ],
+            "max_range_km": [
+              22.0,
+              25.0
+            ],
+            "max_payload_kg": [
+              2.4,
+              3.2
+            ],
+            "max_deliveries": [
+              3,
+              4
+            ],
+            "available_from_min": [
+              0.0,
+              4.0
+            ],
+            "turnaround_time_min": [
+              6.0,
+              8.0
+            ]
+          }
+        }
+      },
+      "tuning_repetitions": 5,
+      "tuning_grid": [
+        {
+          "population_size": 60,
+          "generations": 200,
+          "mutation_rate": 0.15
+        },
+        {
+          "population_size": 60,
+          "generations": 200,
+          "mutation_rate": 0.3
+        },
+        {
+          "population_size": 80,
+          "generations": 150,
+          "mutation_rate": 0.15
+        },
+        {
+          "population_size": 80,
+          "generations": 150,
+          "mutation_rate": 0.3
+        },
+        {
+          "population_size": 100,
+          "generations": 120,
+          "mutation_rate": 0.15
+        },
+        {
+          "population_size": 100,
+          "generations": 120,
+          "mutation_rate": 0.3
+        }
+      ]
+    },
+    "split": "tuning",
+    "scenario_names": [
+      "tuning_n10_clustered_normal_r01"
+    ],
+    "objectives": [
+      "total_distance",
+      "makespan"
+    ],
+    "objective_by_metric": {
+      "total_distance": {
+        "metric": "total_distance",
+        "unassigned_delivery_penalty": 1000000.0,
+        "constraint_violation_penalty": 1000000.0
+      },
+      "makespan": {
+        "metric": "makespan",
+        "unassigned_delivery_penalty": 1000000.0,
+        "constraint_violation_penalty": 1000000.0
+      }
+    },
+    "genetic_algorithm_by_objective": {
+      "makespan": {
+        "population_size": 8,
+        "generations": 4,
+        "crossover_rate": 0.9,
+        "mutation_rate": 0.25,
+        "tournament_size": 2,
+        "elite_size": 1,
+        "stagnation_generations": 4,
+        "seed": 42,
+        "initialization": "random"
+      },
+      "total_distance": {
+        "population_size": 8,
+        "generations": 4,
+        "crossover_rate": 0.9,
+        "mutation_rate": 0.25,
+        "tournament_size": 2,
+        "elite_size": 1,
+        "stagnation_generations": 4,
+        "seed": 42,
+        "initialization": "random"
+      }
+    },
+    "repetitions": 2
+  },
+  "data": {
+    "manifest_path": "C:\\Users\\Wiktor\\Documents\\inzynierka\\data\\generated\\manifest.json",
+    "manifest_sha256": "f93b7afc4a05e2bbc0b76f83c05ad144cfb9451b8363a2424e894214d0e1aa6f",
+    "scenario_sha256": {
+      "tuning/tuning_n10_clustered_normal_r01.json": "b9425fb03757c210247fa909d63fe3db3fa60398f0026fee33b05cbaaeb73c3c"
+    }
+  },
+  "environment": {
+    "git_sha": "278005118ed72ac71354adce85106c7ef9e9f8ce",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "project": "0.4.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+  }
+}

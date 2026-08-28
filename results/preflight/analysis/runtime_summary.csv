@@ -1,0 +1,9 @@
+scope,size,objective_metric,algorithm,runs,median_runtime_sec,q1_runtime_sec,q3_runtime_sec
+overall,,makespan,nearest_neighbor,1,0.0040277,0.0040277,0.0040277
+overall,,makespan,genetic_algorithm,2,0.0261602,0.0248094,0.027511
+overall,,total_distance,nearest_neighbor,1,0.0034358,0.0034358,0.0034358
+overall,,total_distance,genetic_algorithm,2,0.022705950000000003,0.022322425,0.023089475
+size,10,makespan,nearest_neighbor,1,0.0040277,0.0040277,0.0040277
+size,10,makespan,genetic_algorithm,2,0.0261602,0.0248094,0.027511
+size,10,total_distance,nearest_neighbor,1,0.0034358,0.0034358,0.0034358
+size,10,total_distance,genetic_algorithm,2,0.022705950000000003,0.022322425,0.023089475

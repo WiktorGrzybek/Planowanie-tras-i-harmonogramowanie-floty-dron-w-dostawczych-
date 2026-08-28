@@ -54,6 +54,9 @@ class GeneticResult:
     best_history: tuple[float, ...]
     mean_history: tuple[float, ...]
     generations_executed: int
+    fitness_evaluation_requests: int
+    unique_chromosomes_evaluated: int
+    early_stopped: bool
 
 
 def _projected_metrics(
@@ -308,7 +311,15 @@ def solve_genetic(
     delivery_ids = tuple(delivery.id for delivery in scenario.deliveries)
     if not delivery_ids:
         empty = decode_permutation(scenario, (), objective)
-        return GeneticResult(empty, (empty.objective_value,), (empty.objective_value,), 0)
+        return GeneticResult(
+            empty,
+            (empty.objective_value,),
+            (empty.objective_value,),
+            0,
+            0,
+            0,
+            False,
+        )
 
     rng = np.random.default_rng(config.seed)
     population: list[tuple[str, ...]] = []
@@ -332,9 +343,11 @@ def solve_genetic(
     best_value = float("inf")
     stagnant = 0
     executed = 0
+    fitness_evaluation_requests = 0
 
     for generation in range(config.generations):
         executed = generation + 1
+        fitness_evaluation_requests += len(population)
         fitness = {
             chromosome: solution_for(chromosome).objective_value
             for chromosome in population
@@ -375,6 +388,8 @@ def solve_genetic(
         population = next_population
 
     final_solution = solution_for(best_chromosome)
+    early_stopped = executed < config.generations
+    unique_chromosomes_evaluated = len(cache)
     final_metadata = dict(final_solution.metadata)
     final_metadata.update(
         {
@@ -382,6 +397,9 @@ def solve_genetic(
             "generations_executed": executed,
             "seed": config.seed,
             "initialization": config.initialization,
+            "fitness_evaluation_requests": fitness_evaluation_requests,
+            "unique_chromosomes_evaluated": unique_chromosomes_evaluated,
+            "early_stopped": early_stopped,
             "chromosome": list(best_chromosome),
         }
     )
@@ -391,4 +409,7 @@ def solve_genetic(
         best_history=tuple(best_history),
         mean_history=tuple(mean_history),
         generations_executed=executed,
+        fitness_evaluation_requests=fitness_evaluation_requests,
+        unique_chromosomes_evaluated=unique_chromosomes_evaluated,
+        early_stopped=early_stopped,
     )

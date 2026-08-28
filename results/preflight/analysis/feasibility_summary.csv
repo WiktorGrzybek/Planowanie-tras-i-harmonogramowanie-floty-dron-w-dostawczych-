@@ -1,0 +1,5 @@
+objective_metric,algorithm,feasible_runs,total_runs,feasibility_rate
+makespan,nearest_neighbor,1,1,1.0
+makespan,genetic_algorithm,2,2,1.0
+total_distance,nearest_neighbor,1,1,1.0
+total_distance,genetic_algorithm,2,2,1.0

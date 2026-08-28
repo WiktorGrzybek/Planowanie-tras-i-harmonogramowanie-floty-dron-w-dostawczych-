@@ -15,10 +15,12 @@
   "ga_seed_base": 300000,
   "tuning_repetitions": 5,
   "tuning_grid": [
-    {"population_size": 60, "generations": 120, "mutation_rate": 0.15},
-    {"population_size": 60, "generations": 120, "mutation_rate": 0.30},
-    {"population_size": 100, "generations": 200, "mutation_rate": 0.15},
-    {"population_size": 100, "generations": 200, "mutation_rate": 0.30}
+    {"population_size": 60, "generations": 200, "mutation_rate": 0.15},
+    {"population_size": 60, "generations": 200, "mutation_rate": 0.30},
+    {"population_size": 80, "generations": 150, "mutation_rate": 0.15},
+    {"population_size": 80, "generations": 150, "mutation_rate": 0.30},
+    {"population_size": 100, "generations": 120, "mutation_rate": 0.15},
+    {"population_size": 100, "generations": 120, "mutation_rate": 0.30}
   ],
   "generator": {
     "map_half_width_km": {

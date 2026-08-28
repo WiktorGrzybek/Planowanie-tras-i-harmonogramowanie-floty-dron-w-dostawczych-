@@ -2,74 +2,96 @@
 
 ## Zasada nadrzędna
 
-Zbiór tuningowy służy wyłącznie do wyboru parametrów GA. Zbiór testowy wolno
-wykorzystać dopiero po zamrożeniu konfiguracji. Nie należy dostrajać algorytmu
-na podstawie wyników testowych.
+Split `tuning` służy wyłącznie do wyboru parametrów GA. Split `test` wolno
+wykorzystać dopiero po ponownym audycie i zamrożeniu konfiguracji osobno dla
+`total_distance` i `makespan`. Kod strojenia waliduje ścieżki i nie odczytuje
+scenariuszy testowych.
 
-## Instancje
+## Benchmark i integralność
 
-Pełny czynnikowy układ obejmuje:
+Pełny układ czynnikowy obejmuje rozmiary 10, 25 i 50 dostaw, rozkłady
+`uniform` i `clustered` oraz profile ograniczeń `normal` i `tight`. Dwie
+repliki każdej kombinacji tworzą 24 instancje tuningowe, a pięć replik — 60
+instancji testowych. Splity mają rozłączne seedy.
 
-- rozmiary: 10, 25 i 50 dostaw,
-- rozkłady przestrzenne: jednostajny i skupiony w trzech klastrach,
-- profile ograniczeń: normalny i ciasny,
-- 2 repliki każdej kombinacji w zbiorze tuningowym (24 instancje),
-- 5 replik każdej kombinacji w zbiorze testowym (60 instancji).
+`manifest.json` przechowuje nazwę pliku, split, czynniki, replikę, seed, wersje
+i SHA-256. Przed tuningiem, benchmarkiem i preflightem walidator sprawdza:
 
-Splity mają rozłączne bazy seedów. Każdy plik zawiera wersję generatora, czynniki,
-replikę i seed. `manifest.json` zapisuje również SHA-256 każdego scenariusza.
-Generator sprawdza, czy każda dostawa może być wykonana indywidualnie przez co
-najmniej jeden dron.
+- dokładne liczebności i zgodność z protokołem,
+- istnienie i SHA-256 każdego pliku,
+- unikalne nazwy i seedy oraz rozłączność splitów,
+- zgodność wszystkich metadanych pliku z manifestem,
+- dokładną liczbę dostaw i dronów,
+- poprawność wartości numerycznych,
+- indywidualną wykonalność każdej dostawy dla przynajmniej jednego drona,
+- izolację ścieżek tuningu od splitu testowego.
 
-Numeryczne zakresy map, popytu i parametrów dronów są jawnie zamrożone w
-`config/experiment.json`. Są to założenia robocze wersji 1.0.0: przed badaniem
-końcowym trzeba je zatwierdzić z promotorem i uzasadnić literaturą lub analizą
-wrażliwości. Zmiana któregokolwiek zakresu wymaga podniesienia wersji generatora
-i ponownego utworzenia obu splitów.
+Zmiana zakresów generatora wymaga nowej wersji generatora i ponownego
+utworzenia obu splitów.
 
 ## Strojenie GA
 
-Polecenie `tune` ocenia każdą konfigurację z `tuning_grid` w pięciu niezależnych
-uruchomieniach na każdej instancji tuningowej i dla obu celów. Konfiguracja jest
-wybierana osobno dla dystansu i makespanu. Reguła wyboru maksymalizuje odsetek
-wykonalnych przebiegów, a następnie minimalizuje medianę względnej straty liczoną
-z median scenariuszowych. Wynikiem jest `selected_ga_config.json`.
+Siatka ma sześciu kandydatów:
 
-GA domyślnie używa inicjalizacji `random`. Wariant `nearest_neighbor` jest
-dostępny wyłącznie jako jawny eksperyment dodatkowy i nie jest wariantem głównym,
-ponieważ uzależniałby GA od porównywanego baseline'u.
+| `population_size` | `generations` | `mutation_rate` | nominalny budżet |
+|---:|---:|---:|---:|
+| 60 | 200 | 0,15 | 12 000 |
+| 60 | 200 | 0,30 | 12 000 |
+| 80 | 150 | 0,15 | 12 000 |
+| 80 | 150 | 0,30 | 12 000 |
+| 100 | 120 | 0,15 | 12 000 |
+| 100 | 120 | 0,30 | 12 000 |
 
-## Badanie testowe
+Pozostałe parametry są jawnie zamrożone. Układ bada wpływ `mutation_rate` oraz
+kompromis `population_size–generations` przy podobnym maksymalnym budżecie. Nie
+pozwala osobno przypisać czystego efektu liczebności populacji i liczby pokoleń.
 
-Dla każdego z 60 scenariuszy i każdego celu:
+Każdy kandydat ma pięć powtórzeń na każdej instancji tuningowej i dla obu
+celów. Konfigurację wybiera się według kolejności:
 
-1. nearest neighbor jest wykonywany raz,
-2. GA jest wykonywany 30 razy z niezależnymi, zapisanymi seedami,
-3. rejestrowane są: wykonalność, wartość celu, łączny i pusty dystans, makespan,
-   łączny czas działania, liczba misji, liczba nieprzydzielonych dostaw, runtime,
-   wykonane pokolenia i pełna konfiguracja GA.
+1. najwyższa wykonalność,
+2. najniższa mediana względnego nadmiaru celu z median scenariuszowych,
+3. niższa mediana runtime,
+4. stabilny `candidate_id`.
 
-Łącznie powstaje 3720 wierszy: 120 NN i 3600 GA. Snapshot zapisuje protokół,
-konfiguracje dla obu celów, wersje Pythona/pakietu/NumPy, platformę i commit Git.
-CSV jest opróżniany po każdym przebiegu, a wznowienie odrzuca próbę połączenia
-wyników z różnymi konfiguracjami.
+## Benchmark testowy i odtwarzalność
+
+Dla każdego z 60 scenariuszy i obu celów NN jest wykonywany raz, a GA 30 razy z
+niezależnymi, zapisanymi seedami. Powstaje 120 wierszy NN i 3600 wierszy GA,
+łącznie 3720.
+
+Snapshot zapisuje SHA-256 manifestu i wszystkich użytych scenariuszy, commit
+Git, wersję Pythona, platformę, wersję projektu, NumPy i SciPy, pełny protokół,
+konfiguracje celu i GA oraz czas rozpoczęcia UTC. Resume porównuje wszystkie te
+dane poza czasem rozpoczęcia i odmawia połączenia wyników po zmianie manifestu,
+scenariusza, konfiguracji, protokołu, generatora lub środowiska.
 
 ## Analiza statystyczna
 
-Jednostką analizy jest scenariusz, nie pojedynczy seed GA. Dla każdego
-scenariusza i celu 30 wykonalnych wyników GA jest najpierw agregowanych medianą,
-a następnie parowanych z jednym wynikiem NN. Dzięki temu nie powstaje
-pseudoreplikacja.
+Analiza końcowa wymaga dla każdego scenariusza i celu dokładnie jednego wyniku
+NN, 30 wyników GA, pełnego zestawu seedów i jednej zgodnej konfiguracji GA.
+Niepełne dane są odrzucane. `--allow-incomplete` dopuszcza wyłącznie jawnie
+diagnostyczny raport i nie ukrywa uruchomień niewykonalnych.
 
-Raport zawiera:
+Dla scenariusza 30 wyników GA jest najpierw agregowanych medianą, a dopiero ta
+wartość jest parowana z NN. Dla każdego celu raport obejmuje liczbę par, mediany
+NN i GA, medianę oraz kwartyle różnic `NN - GA`, IQR, medianę poprawy
+procentowej, deterministyczny bootstrapowy 95% CI mediany różnic, dwustronny
+`scipy.stats.wilcoxon`, surowe i skorygowane metodą Holma p-value, korelację
+rangowo-biseryjną, runtime i jego stosunek, wykonalność, pusty dystans oraz
+liczbę misji. Dodatnia różnica i dodatnia wielkość efektu oznaczają przewagę GA.
 
-- wykonalność obu algorytmów,
-- medianę, kwartyle i IQR różnicy `NN - mediana(GA)`,
-- bootstrapowy 95% przedział ufności mediany różnic,
-- dwustronny test rangowanych znaków Wilcoxona z korektą remisów,
-- dopasowaną korelację rangowo-biseryjną jako wielkość efektu,
-- wyniki główne osobno dla dystansu i makespanu oraz przekroje po czynnikach.
+Przekroje według rozmiaru, rozkładu przestrzennego i profilu ograniczeń są
+eksploracyjne. Ich p-value otrzymują korektę Holma w jawnych rodzinach
+porównań.
 
-Dodatnia różnica i dodatnia korelacja rangowo-biseryjna oznaczają przewagę GA.
-Testy w przekrojach czynnikowych należy traktować jako analizy dodatkowe; główne
-wnioski opierają się na porównaniach ogólnych zaplanowanych przed badaniem.
+## Artefakty
+
+Strojenie zapisuje surowe wyniki, zestawienie kandydatów, wybrane konfiguracje i
+dwa wykresy. Analiza zapisuje raport techniczny Markdown, JSON, tabele ogólne,
+czynnikowe, runtime i wykonalności oraz sześć wykresów. Wykresy mają polskie
+podpisy, jednostki km/min/s, osobne panele celów i co najmniej 220 DPI.
+
+Przed długim uruchomieniem preflight wykonuje krótki przepływ na jednej
+instancji `n=10`, sprawdza oba cele, NN, dwa uruchomienia GA, zapis, resume,
+diagnostyczną analizę oraz komplet przykładowych tabel i wykresów.

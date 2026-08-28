@@ -1,30 +1,66 @@
-# Wielomisyjne planowanie tras floty dronów
+# Planowanie tras i harmonogramowanie floty dronów dostawczych
 
-Projekt pracy inżynierskiej dotyczący statycznego i deterministycznego
-planowania tras heterogenicznej floty dronów. Każdy dron może wykonać wiele
-misji magazyn–klienci–magazyn, rozdzielonych czasem przygotowania.
+Projekt pracy inżynierskiej Wiktora Grzybowskiego: symulacyjne porównanie
+algorytmu nearest neighbor i prostego algorytmu genetycznego w statycznym,
+deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.4.0`.
 
-## Model i porównywane algorytmy
+## Zakres projektu
 
-Rozwiązanie ma strukturę `TripPlan -> DroneSchedule -> Solution`. Ograniczenia
-zasięgu, udźwigu i liczby klientów są sprawdzane osobno dla każdej misji.
-Nearest neighbor i algorytm genetyczny są porównywane osobno dla:
+Model wykorzystuje euklidesową mapę 2D, jeden wspólny magazyn i niewielką,
+heterogeniczną flotę. Dostawa ma identyfikator, współrzędne, masę oraz czas
+obsługi. Dron ma prędkość, zasięg, udźwig, limit dostaw, czas dostępności i
+`turnaround_time_min`. Jedna misja może zawierać wiele dostaw, jeden dron może
+wykonać wiele kolejnych misji, a każda misja wraca do magazynu. Każda dostawa
+ma zostać przydzielona dokładnie raz.
 
-- `total_distance` — łącznego dystansu wszystkich misji,
-- `makespan` — czasu zakończenia całego harmonogramu.
+Rozwiązanie ma strukturę `TripPlan -> DroneSchedule -> Solution`. Nearest
+neighbor stanowi szybki baseline, a algorytm genetyczny jest metodą
+ulepszającą. Oba algorytmy są badane osobno dla:
 
-Kilometry i minuty nie są łączone w ważoną sumę. Priorytet dostawy jest zachowany
-w modelu danych, ale nie wpływa na algorytmy w badaniu głównym. Domyślna
-inicjalizacja GA jest losowa i niezależna od NN.
+- `total_distance` — łącznego dystansu wszystkich misji w km,
+- `makespan` — czasu zakończenia całego harmonogramu w min.
 
-## Instalacja i testy
+Kilometry i minuty nie są łączone w arbitralną sumę. `empty_distance_km` jest
+metryką dodatkową i nie jest ponownie dodawany do pełnego dystansu. Raportowane
+są też wykonalność, liczba misji i czas obliczeń. Pole `priority` pozostaje w
+danych, lecz nie wpływa na główne porównanie NN–GA.
+
+Projekt obsługuje scenariusze JSON, bazę SQLite, wizualizacje tras i
+harmonogramów, deterministyczny generator benchmarku, strojenie GA, wznawialny
+runner oraz analizę statystyczną.
+
+Poza zakresem głównej wersji pozostają: szczegółowy model energii, pogoda i
+wiatr, przeszkody i kolizje, strefy zakazu lotów, rzeczywiste mapy i GPS, okna
+czasowe, dynamiczne zamówienia, uczenie maszynowe, GUI i loty rzeczywistych
+dronów. Są to wyłącznie możliwe przyszłe rozszerzenia.
+
+## Instalacja
+
+Wymagany jest Python 3.11 lub nowszy.
+
+PowerShell:
 
 ```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
+```
+
+CMD:
+
+```bat
+py -3.11 -m venv .venv
+call .venv\Scripts\activate.bat
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+Testy i kontrola składni:
+
+```powershell
 python -m pytest -q
+python -m compileall -q src tests
 ```
 
 ## Demonstracje
@@ -37,57 +73,102 @@ python run_demo.py run data/scenarios/medium.json --algorithm both `
   --objective makespan --output results/demo_makespan
 ```
 
-Parametry domyślne są w `config/default.json`; flagi CLI mogą je jawnie
-nadpisać. Każdy katalog demonstracji zawiera:
+Katalog demonstracji zawiera pliki JSON rozwiązań, mapy tras, wykresy
+harmonogramów, zbieżność GA i `comparison.csv`. Demonstracje są
+deterministyczne dla seeda 42, ale nie stanowią wyników końcowego badania.
 
-- `nearest_neighbor.json`, `nearest_neighbor.png` i
-  `nearest_neighbor_schedule.png`,
-- `genetic_algorithm.json`, `genetic_algorithm.png` i
-  `genetic_algorithm_schedule.png`,
-- `convergence.png` oraz `comparison.csv`.
+## Pełny przepływ badawczy
 
-Wykresy `*_schedule.png` pokazują misje i kreskowane przerwy techniczne. Oba
-zestawy są deterministyczne dla seeda 42, ale nie są wynikami końcowymi pracy.
-
-## Pełny proces badawczy
-
-Wygenerowanie deterministycznych zbiorów (24 tuningowe + 60 testowych):
+Benchmark zawiera 24 scenariusze strojenia i 60 scenariuszy testowych. Jego
+integralność należy sprawdzać przed każdym długim etapem:
 
 ```powershell
-python run_demo.py generate-benchmark --protocol config/experiment.json `
-  --output data/generated
+python run_demo.py validate-benchmark data/generated `
+  --protocol config/experiment.json
 ```
 
-Strojenie wyłącznie na zbiorze tuningowym:
+Walidator kontroluje manifest, SHA-256, liczebności, seedy, metadane, wartości
+numeryczne, liczbę dostaw i dronów oraz indywidualną wykonalność dostaw. Kod
+wyjścia 0 oznacza pełną zgodność.
+
+Przed długim eksperymentem należy uruchomić diagnostyczny preflight:
 
 ```powershell
-python run_demo.py tune data/generated --output results/tuning
+python run_demo.py preflight --protocol config/experiment.json `
+  --scenarios data/generated --output results/preflight
 ```
 
-Badanie testowe z konfiguracjami wybranymi osobno dla obu celów:
+Preflight używa jednej instancji `n=10`, obu celów, NN i dwóch krótkich
+uruchomień GA; sprawdza zapis, resume oraz diagnostyczną analizę z tabelami i
+wykresami. Nie modyfikuje `data/generated` ani `results/baseline`.
+
+Po ponownym audycie można wykonać pełne strojenie, wyłącznie na splicie
+`tuning`:
+
+```powershell
+python run_demo.py tune data/generated --protocol config/experiment.json `
+  --output results/tuning
+```
+
+Siatka obejmuje sześciu kandydatów: trzy pary
+`population_size–generations` (`60–200`, `80–150`, `100–120`) oraz
+`mutation_rate` 0,15 i 0,30. Każdy kandydat ma nominalny budżet około 12 000
+żądań oceny. Jest to analiza wpływu `mutation_rate` i kompromisu
+`population_size–generations` przy podobnym budżecie, a nie niezależna
+identyfikacja czystego wpływu obu parametrów.
+
+Po osobnym wyborze i zamrożeniu konfiguracji dla obu celów końcowy benchmark
+uruchamia się poleceniem:
 
 ```powershell
 python run_demo.py benchmark data/generated --split test `
+  --protocol config/experiment.json `
   --tuned-config results/tuning/selected_ga_config.json `
   --output results/benchmark_test
 ```
 
 Domyślny protokół daje 60 scenariuszy × 2 cele × (1 NN + 30 GA), czyli 3720
-wierszy. Runner zapisuje każdy ukończony przebieg i bezpiecznie wznawia pracę.
-
-Analiza wyników:
+wierszy. Końcowa analiza:
 
 ```powershell
 python run_demo.py analyze results/benchmark_test/raw_results.csv `
   --output results/benchmark_test/analysis
 ```
 
-Najpierw liczona jest mediana 30 uruchomień GA dla każdego scenariusza. Dopiero
-te 60 wartości jest parowanych z 60 wynikami NN, co zapobiega pseudoreplikacji.
+Analiza domyślnie odmawia uznania za końcowe danych bez dokładnie jednego NN i
+30 zgodnych uruchomień GA na każdy scenariusz i cel. Flaga
+`--allow-incomplete` służy wyłącznie diagnostyce; raporty i wykresy są wtedy
+jednoznacznie oznaczone jako niekońcowe. Mediana 30 wyników GA jest liczona
+przed sparowaniem z pojedynczym wynikiem NN.
 
-Szczegóły znajdują się w
-[modelu badawczym](docs/MODEL_BADAWCZY.md) i
-[protokole eksperymentu](docs/PROTOKOL_EKSPERYMENTU.md).
+## Wznawianie i odtwarzalność
 
-`results/baseline` i katalogi demonstracyjne nie zawierają wyników końcowego
-eksperymentu pracy.
+Polecenia `tune` i `benchmark` domyślnie wznawiają zgodny katalog wynikowy.
+Snapshot wiąże wyniki z pełnym protokołem i konfiguracją, hashem manifestu,
+hashami scenariuszy, wersją generatora, commitem Git, Pythonem, platformą oraz
+wersjami projektu, NumPy i SciPy. Zmiana któregokolwiek z tych elementów
+powoduje odmowę wznowienia. `--no-resume` wymaga pustego katalogu wynikowego.
+Po zmianie kodu lub danych trzeba wskazać nowy katalog wyników.
+
+## Pliki wynikowe
+
+Najważniejsze katalogi mają odrębne znaczenie:
+
+- `results/baseline` — historyczny punkt kontrolny, nie wynik końcowy,
+- `results/demo_distance` i `results/demo_makespan` — demonstracje,
+- `results/preflight` — wyłącznie diagnostyka przed eksperymentem,
+- `results/tuning` — surowe wyniki, snapshot, sześciu kandydatów, wykresy
+  wrażliwości i zamrożone konfiguracje,
+- `results/benchmark_test` — przyszły właściwy benchmark na splicie `test`.
+
+Strojenie zapisuje między innymi `tuning_raw_results.csv`,
+`tuning_candidates.csv`, `tuning_summary.json`, `selected_ga_config.json`,
+`tuning_sensitivity.png` i `tuning_runtime.png`. Analiza tworzy raport Markdown,
+JSON statystyk, tabele ogólne/czynnikowe/runtime/wykonalności oraz sześć wykresów
+porównawczych. Wszystkie wykresy mają polskie opisy, jawne jednostki i co
+najmniej 220 DPI.
+
+Szczegóły znajdują się w [modelu badawczym](docs/MODEL_BADAWCZY.md),
+[protokole eksperymentu](docs/PROTOKOL_EKSPERYMENTU.md),
+[stanie bieżącym](docs/STAN_BIEZACY.md) i
+[planie projektu](docs/PLAN_PROJEKTU.md).

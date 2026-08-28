@@ -2,20 +2,16 @@ from __future__ import annotations
 
 import csv
 import json
-import platform
-import subprocess
 from dataclasses import asdict, dataclass, replace
-from datetime import datetime, timezone
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import perf_counter
 from typing import Iterable, Mapping
 
-import numpy as np
-
 from .algorithms import GeneticAlgorithmConfig, solve_genetic, solve_nearest_neighbor
 from .configuration import ExperimentProtocol
+from .integrity import validated_scenario_paths
 from .objective import ObjectiveConfig, ObjectiveMetric
+from .reproducibility import comparable_snapshot, create_snapshot
 from .scenario_io import load_scenario
 
 
@@ -42,6 +38,9 @@ RESULT_FIELDS = (
     "trip_count",
     "unassigned",
     "generations_executed",
+    "fitness_evaluation_requests",
+    "unique_chromosomes_evaluated",
+    "early_stopped",
     "ga_population_size",
     "ga_generations",
     "ga_crossover_rate",
@@ -66,41 +65,6 @@ class BenchmarkRunSummary:
     new_rows: int
 
 
-def _git_sha() -> str | None:
-    project_root = Path(__file__).resolve().parents[2]
-    try:
-        result = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=project_root,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return result.stdout.strip() or None
-
-
-def _package_version() -> str:
-    try:
-        return version("drone-fleet-sim")
-    except PackageNotFoundError:
-        return "uninstalled"
-
-
-def _scenario_paths(directory: Path, split: str | None) -> list[Path]:
-    paths: list[Path] = []
-    for path in sorted(directory.rglob("*.json")):
-        if path.name == "manifest.json":
-            continue
-        scenario = load_scenario(path)
-        scenario_split = str(scenario.metadata.get("split", ""))
-        if split is None or scenario_split == split:
-            paths.append(path)
-    return paths
-
-
 def _stable_instance_seed(name: str) -> int:
     value = 0
     for character in name.encode("utf-8"):
@@ -116,7 +80,7 @@ def _completed_keys(output_csv: Path) -> set[tuple[str, str, str, int]]:
         if tuple(reader.fieldnames or ()) != RESULT_FIELDS:
             raise ValueError(
                 "Istniejący plik wyników ma inny schemat. Wybierz nowy katalog "
-                "albo usuń świadomie stary plik."
+                "albo świadomie usuń stary plik."
             )
         return {
             (
@@ -129,6 +93,14 @@ def _completed_keys(output_csv: Path) -> set[tuple[str, str, str, int]]:
         }
 
 
+def _objective_dict(objective: ObjectiveConfig) -> dict[str, object]:
+    return {
+        "metric": objective.normalized_metric.value,
+        "unassigned_delivery_penalty": objective.unassigned_delivery_penalty,
+        "constraint_violation_penalty": objective.constraint_violation_penalty,
+    }
+
+
 def _solution_row(
     *,
     scenario,
@@ -139,11 +111,16 @@ def _solution_row(
     runtime_sec: float,
     solution,
     generations_executed: int,
+    fitness_evaluation_requests: int,
+    unique_chromosomes_evaluated: int,
+    early_stopped: bool,
     ga_config: GeneticAlgorithmConfig | None,
     objective: ObjectiveConfig,
 ) -> dict[str, object]:
     metadata = scenario.metadata
-    relative_path = scenario_path.relative_to(scenario_root).as_posix()
+    relative_path = scenario_path.resolve().relative_to(
+        scenario_root.resolve()
+    ).as_posix()
     config_dict = asdict(ga_config) if ga_config is not None else {}
     return {
         "scenario": scenario.name,
@@ -168,6 +145,9 @@ def _solution_row(
         "trip_count": solution.trip_count,
         "unassigned": len(solution.unassigned_delivery_ids),
         "generations_executed": generations_executed,
+        "fitness_evaluation_requests": fitness_evaluation_requests,
+        "unique_chromosomes_evaluated": unique_chromosomes_evaluated,
+        "early_stopped": early_stopped,
         "ga_population_size": "" if ga_config is None else ga_config.population_size,
         "ga_generations": "" if ga_config is None else ga_config.generations,
         "ga_crossover_rate": "" if ga_config is None else ga_config.crossover_rate,
@@ -186,37 +166,6 @@ def _solution_row(
     }
 
 
-def _snapshot_configuration(
-    *,
-    protocol: ExperimentProtocol,
-    configs_by_objective: Mapping[str, GeneticAlgorithmConfig],
-    objectives: tuple[str, ...],
-    repetitions: int,
-    split: str | None,
-) -> dict[str, object]:
-    run_configuration = {
-        "protocol": protocol.to_dict(),
-        "genetic_algorithm_by_objective": {
-            metric: asdict(config)
-            for metric, config in sorted(configs_by_objective.items())
-        },
-        "objectives": list(objectives),
-        "repetitions": repetitions,
-        "split": split,
-    }
-    return {
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "run_configuration": run_configuration,
-        "environment": {
-            "python": platform.python_version(),
-            "platform": platform.platform(),
-            "numpy": np.__version__,
-            "package": _package_version(),
-            "git_sha": _git_sha(),
-        },
-    }
-
-
 def run_benchmark(
     scenario_directory: str | Path,
     output_directory: str | Path,
@@ -225,12 +174,15 @@ def run_benchmark(
     base_objective: ObjectiveConfig | None = None,
     configs_by_objective: Mapping[str, GeneticAlgorithmConfig] | None = None,
     *,
-    split: str | None = "test",
+    split: str = "test",
     repetitions: int | None = None,
     objectives: Iterable[str] | None = None,
     resume: bool = True,
+    scenario_names: Iterable[str] | None = None,
 ) -> BenchmarkRunSummary:
     protocol.validate()
+    if split not in {"tuning", "test"}:
+        raise ValueError("split musi mieć wartość 'tuning' albo 'test'.")
     base_config = base_config or GeneticAlgorithmConfig()
     base_config.validate()
     base_objective = base_objective or ObjectiveConfig()
@@ -249,27 +201,58 @@ def run_benchmark(
         config.validate()
 
     scenario_root = Path(scenario_directory)
-    scenario_paths = _scenario_paths(scenario_root, split)
+    validation, scenario_paths = validated_scenario_paths(
+        scenario_root, protocol, split
+    )
+    if scenario_names is not None:
+        requested = set(scenario_names)
+        scenario_paths = [
+            path for path in scenario_paths if path.stem in requested
+        ]
+        found = {path.stem for path in scenario_paths}
+        if found != requested:
+            raise ValueError(
+                "Nie znaleziono żądanych scenariuszy: "
+                + ", ".join(sorted(requested - found))
+            )
     if not scenario_paths:
-        raise ValueError("Nie znaleziono scenariuszy pasujących do wybranego splitu.")
+        raise ValueError("Nie znaleziono scenariuszy pasujących do uruchomienia.")
 
     output_root = Path(output_directory)
     output_root.mkdir(parents=True, exist_ok=True)
     output_csv = output_root / "raw_results.csv"
     snapshot_path = output_root / "run_snapshot.json"
-    snapshot = _snapshot_configuration(
-        protocol=protocol,
-        configs_by_objective=selected_configs,
-        objectives=objective_values,
-        repetitions=repetitions,
-        split=split,
+    if output_csv.exists() and not resume:
+        raise FileExistsError(
+            "Plik raw_results.csv już istnieje. Użyj resume albo nowego katalogu."
+        )
+
+    snapshot_configuration = {
+        "protocol": protocol.to_dict(),
+        "split": split,
+        "scenario_names": [path.stem for path in scenario_paths],
+        "objectives": list(objective_values),
+        "objective_by_metric": {
+            metric: _objective_dict(replace(base_objective, metric=metric))
+            for metric in objective_values
+        },
+        "genetic_algorithm_by_objective": {
+            metric: asdict(config)
+            for metric, config in sorted(selected_configs.items())
+        },
+        "repetitions": repetitions,
+    }
+    snapshot = create_snapshot(
+        configuration=snapshot_configuration,
+        report=validation,
+        scenario_paths=scenario_paths,
     )
     if snapshot_path.exists() and resume:
         previous = json.loads(snapshot_path.read_text(encoding="utf-8"))
-        if previous.get("run_configuration") != snapshot["run_configuration"]:
+        if comparable_snapshot(previous) != comparable_snapshot(snapshot):
             raise ValueError(
-                "Konfiguracja nie zgadza się z istniejącym snapshotem; wznowienie "
-                "mogłoby zmieszać różne eksperymenty."
+                "Snapshot danych, konfiguracji lub środowiska uległ zmianie; "
+                "wznowienie mogłoby zmieszać różne eksperymenty."
             )
     else:
         with snapshot_path.open("w", encoding="utf-8", newline="\n") as handle:
@@ -277,10 +260,6 @@ def run_benchmark(
             handle.write("\n")
 
     completed = _completed_keys(output_csv) if resume else set()
-    if output_csv.exists() and not resume:
-        raise FileExistsError(
-            "Plik raw_results.csv już istnieje. Użyj resume albo nowego katalogu."
-        )
     existing_rows = len(completed)
     needs_header = not output_csv.exists()
     new_rows = 0
@@ -319,6 +298,9 @@ def run_benchmark(
                             runtime_sec=runtime,
                             solution=nn,
                             generations_executed=0,
+                            fitness_evaluation_requests=0,
+                            unique_chromosomes_evaluated=0,
+                            early_stopped=False,
                             ga_config=None,
                             objective=objective,
                         )
@@ -348,6 +330,13 @@ def run_benchmark(
                             runtime_sec=runtime,
                             solution=result.solution,
                             generations_executed=result.generations_executed,
+                            fitness_evaluation_requests=(
+                                result.fitness_evaluation_requests
+                            ),
+                            unique_chromosomes_evaluated=(
+                                result.unique_chromosomes_evaluated
+                            ),
+                            early_stopped=result.early_stopped,
                             ga_config=config,
                             objective=objective,
                         )

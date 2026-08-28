@@ -2,17 +2,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from dataclasses import replace
 from pathlib import Path
 
 from .algorithms import GeneticAlgorithmConfig, solve_genetic, solve_nearest_neighbor
-from .analysis import analyze_results
+from .analysis import AnalysisValidationError, analyze_results
 from .configuration import load_application_config, load_experiment_protocol
 from .database import ScenarioRepository
 from .experiments import run_benchmark
 from .generation import generate_benchmark
+from .integrity import BenchmarkValidationError, validate_benchmark
 from .objective import ObjectiveMetric
 from .reporting import save_comparison_csv, save_solution_json
+from .preflight import run_preflight
 from .scenario_io import load_scenario
 from .tuning import run_tuning
 from .visualization import plot_convergence, plot_schedule_timeline, plot_solution
@@ -55,6 +58,13 @@ def _build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
     generate.add_argument("--output", type=Path, default=Path("data/generated"))
     generate.add_argument("--overwrite", action="store_true")
+
+    validate = subparsers.add_parser(
+        "validate-benchmark",
+        help="Sprawdź manifest, hashe i wykonalność instancji benchmarku.",
+    )
+    validate.add_argument("scenario_directory", type=Path)
+    validate.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
 
     tune = subparsers.add_parser(
         "tune",
@@ -104,6 +114,20 @@ def _build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--output", type=Path, default=Path("results/analysis"))
     analyze.add_argument("--bootstrap-seed", type=int, default=20260828)
     analyze.add_argument("--bootstrap-samples", type=int, default=10_000)
+    analyze.add_argument(
+        "--allow-incomplete",
+        action="store_true",
+        help="Zezwól na wyraźnie diagnostyczną analizę niepełnych danych.",
+    )
+
+    preflight = subparsers.add_parser(
+        "preflight",
+        help="Uruchom diagnostyczny przepływ przed długim eksperymentem.",
+    )
+    preflight.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
+    preflight.add_argument("--scenarios", type=Path, default=Path("data/generated"))
+    preflight.add_argument("--output", type=Path, default=Path("results/preflight"))
+    preflight.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
 
     return parser
 
@@ -190,6 +214,17 @@ def _generate_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _validate_benchmark(args: argparse.Namespace) -> int:
+    protocol = load_experiment_protocol(args.protocol)
+    report = validate_benchmark(args.scenario_directory, protocol)
+    print(
+        "Benchmark poprawny: "
+        f"tuning={report.tuning_count}, test={report.test_count}, "
+        f"łącznie={report.total_count}, manifest_sha256={report.manifest_sha256}"
+    )
+    return 0
+
+
 def _benchmark(args: argparse.Namespace) -> int:
     app_config = load_application_config(args.config)
     protocol = load_experiment_protocol(args.protocol)
@@ -250,6 +285,7 @@ def _analyze(args: argparse.Namespace) -> int:
         args.output,
         bootstrap_seed=args.bootstrap_seed,
         bootstrap_samples=args.bootstrap_samples,
+        allow_incomplete=args.allow_incomplete,
     )
     print(
         f"Przeanalizowano {summary['paired_scenarios']} par scenariusz–cel. "
@@ -258,21 +294,46 @@ def _analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def _preflight(args: argparse.Namespace) -> int:
+    protocol = load_experiment_protocol(args.protocol)
+    app_config = load_application_config(args.config)
+    report = run_preflight(
+        protocol=protocol,
+        scenarios=args.scenarios,
+        output=args.output,
+        base_objective=app_config.objective,
+    )
+    print(
+        "Preflight diagnostyczny zakończony: "
+        f"scenariusz={report['scenario']}, resume={report['resume_check']['passed']}, "
+        f"raport={args.output / 'preflight_report.json'}"
+    )
+    return 0
+
+
 def main() -> int:
     parser = _build_parser()
     args = parser.parse_args()
-    if args.command == "run":
-        return _run(args)
-    if args.command == "init-db":
-        return _init_db(args)
-    if args.command == "generate-benchmark":
-        return _generate_benchmark(args)
-    if args.command == "tune":
-        return _tune(args)
-    if args.command == "benchmark":
-        return _benchmark(args)
-    if args.command == "analyze":
-        return _analyze(args)
+    try:
+        if args.command == "run":
+            return _run(args)
+        if args.command == "init-db":
+            return _init_db(args)
+        if args.command == "generate-benchmark":
+            return _generate_benchmark(args)
+        if args.command == "validate-benchmark":
+            return _validate_benchmark(args)
+        if args.command == "tune":
+            return _tune(args)
+        if args.command == "benchmark":
+            return _benchmark(args)
+        if args.command == "analyze":
+            return _analyze(args)
+        if args.command == "preflight":
+            return _preflight(args)
+    except (BenchmarkValidationError, AnalysisValidationError) as error:
+        print(f"BŁĄD: {error}", file=sys.stderr)
+        return 1
     parser.error("Nieobsługiwane polecenie.")
     return 2
 
