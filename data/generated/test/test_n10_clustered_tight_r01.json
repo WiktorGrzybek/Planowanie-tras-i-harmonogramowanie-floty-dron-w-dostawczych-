@@ -1,0 +1,120 @@
+{
+  "name": "test_n10_clustered_tight_r01",
+  "depot": {
+    "x": 0.0,
+    "y": 0.0
+  },
+  "deliveries": [
+    {
+      "id": "C001",
+      "x": 4.858109,
+      "y": -4.532873,
+      "demand_kg": 1.369695,
+      "service_time_min": 1.4889,
+      "priority": 1
+    },
+    {
+      "id": "C002",
+      "x": 5.313332,
+      "y": -3.750951,
+      "demand_kg": 1.051008,
+      "service_time_min": 1.452638,
+      "priority": 1
+    },
+    {
+      "id": "C003",
+      "x": -4.351264,
+      "y": -1.481006,
+      "demand_kg": 1.045432,
+      "service_time_min": 1.36958,
+      "priority": 1
+    },
+    {
+      "id": "C004",
+      "x": 3.13779,
+      "y": -5.897006,
+      "demand_kg": 1.227946,
+      "service_time_min": 0.750378,
+      "priority": 1
+    },
+    {
+      "id": "C005",
+      "x": -5.020906,
+      "y": 1.828672,
+      "demand_kg": 1.219885,
+      "service_time_min": 1.406091,
+      "priority": 1
+    },
+    {
+      "id": "C006",
+      "x": -4.103691,
+      "y": 4.437741,
+      "demand_kg": 0.880751,
+      "service_time_min": 1.530436,
+      "priority": 1
+    },
+    {
+      "id": "C007",
+      "x": -5.495815,
+      "y": 3.517229,
+      "demand_kg": 0.77922,
+      "service_time_min": 0.752203,
+      "priority": 1
+    },
+    {
+      "id": "C008",
+      "x": -3.122999,
+      "y": 2.803613,
+      "demand_kg": 1.303216,
+      "service_time_min": 1.212565,
+      "priority": 1
+    },
+    {
+      "id": "C009",
+      "x": -3.713908,
+      "y": 1.665054,
+      "demand_kg": 1.173151,
+      "service_time_min": 0.800547,
+      "priority": 1
+    },
+    {
+      "id": "C010",
+      "x": -2.958695,
+      "y": -1.457329,
+      "demand_kg": 1.311587,
+      "service_time_min": 1.694444,
+      "priority": 1
+    }
+  ],
+  "drones": [
+    {
+      "id": "D1",
+      "speed_kmh": 45.243283,
+      "max_range_km": 24.833083,
+      "max_payload_kg": 2.809159,
+      "max_deliveries": 3,
+      "available_from_min": 0.671382,
+      "turnaround_time_min": 6.040679
+    },
+    {
+      "id": "D2",
+      "speed_kmh": 50.254498,
+      "max_range_km": 24.752503,
+      "max_payload_kg": 3.106582,
+      "max_deliveries": 3,
+      "available_from_min": 3.025176,
+      "turnaround_time_min": 6.977083
+    }
+  ],
+  "metadata": {
+    "protocol_version": "1.0.0",
+    "generator_version": "1.0.0",
+    "split": "test",
+    "size": 10,
+    "spatial_distribution": "clustered",
+    "constraint_profile": "tight",
+    "replica": 1,
+    "instance_seed": 10111,
+    "priority_used": false
+  }
+}

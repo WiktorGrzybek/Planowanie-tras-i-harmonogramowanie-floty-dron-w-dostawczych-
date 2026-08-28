@@ -1,0 +1,3 @@
+algorithm,objective_metric,feasible,objective_value,trip_count,total_distance_km,empty_distance_km,total_duration_min,makespan_min,unassigned_count
+nearest_neighbor,total_distance,True,116.221892,6,116.221892,41.304764,187.168267,76.409755,0
+genetic_algorithm,total_distance,True,106.195242,6,106.195242,32.487767,168.482350,56.838145,0

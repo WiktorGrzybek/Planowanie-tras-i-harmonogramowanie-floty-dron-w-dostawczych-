@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS drones (
     max_payload_kg REAL NOT NULL,
     max_deliveries INTEGER NOT NULL,
     available_from_min REAL NOT NULL,
+    turnaround_time_min REAL NOT NULL DEFAULT 5.0,
     PRIMARY KEY (scenario_id, drone_id),
     FOREIGN KEY (scenario_id) REFERENCES scenarios(id) ON DELETE CASCADE
 );
@@ -60,6 +61,15 @@ class ScenarioRepository:
     def initialize(self) -> None:
         with self.connect() as connection:
             connection.executescript(SCHEMA_SQL)
+            drone_columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(drones)").fetchall()
+            }
+            if "turnaround_time_min" not in drone_columns:
+                connection.execute(
+                    "ALTER TABLE drones ADD COLUMN "
+                    "turnaround_time_min REAL NOT NULL DEFAULT 5.0"
+                )
 
     def save(self, scenario: Scenario) -> None:
         self.initialize()
@@ -108,8 +118,9 @@ class ScenarioRepository:
                 """
                 INSERT INTO drones(
                     scenario_id, drone_id, speed_kmh, max_range_km,
-                    max_payload_kg, max_deliveries, available_from_min
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    max_payload_kg, max_deliveries, available_from_min,
+                    turnaround_time_min
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     (
@@ -120,6 +131,7 @@ class ScenarioRepository:
                         drone.max_payload_kg,
                         drone.max_deliveries,
                         drone.available_from_min,
+                        drone.turnaround_time_min,
                     )
                     for drone in scenario.drones
                 ],
@@ -171,6 +183,7 @@ class ScenarioRepository:
                     max_payload_kg=row["max_payload_kg"],
                     max_deliveries=row["max_deliveries"],
                     available_from_min=row["available_from_min"],
+                    turnaround_time_min=row["turnaround_time_min"],
                 )
                 for row in drone_rows
             ),

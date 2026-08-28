@@ -1,13 +1,15 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
+from math import isfinite
 from typing import Iterable
 
 import numpy as np
 
-from ..evaluation import build_route_plan, evaluate_solution
-from ..models import Scenario, Solution
-from ..objective import ObjectiveWeights
+from ..evaluation import build_drone_schedule, evaluate_solution
+from ..models import DroneSchedule, Scenario, Solution
+from ..objective import ObjectiveConfig, ObjectiveMetric
 from .nearest_neighbor import solve_nearest_neighbor
 
 
@@ -21,6 +23,7 @@ class GeneticAlgorithmConfig:
     elite_size: int = 4
     stagnation_generations: int = 45
     seed: int = 42
+    initialization: str = "random"
 
     def validate(self) -> None:
         if self.population_size < 4:
@@ -35,6 +38,14 @@ class GeneticAlgorithmConfig:
             raise ValueError("Turniej musi obejmować co najmniej 2 osobniki.")
         if not 1 <= self.elite_size < self.population_size:
             raise ValueError("elite_size musi być dodatnie i mniejsze od populacji.")
+        if self.stagnation_generations < 1:
+            raise ValueError("Limit stagnacji musi być dodatni.")
+        if not isfinite(self.crossover_rate) or not isfinite(self.mutation_rate):
+            raise ValueError("Prawdopodobieństwa GA muszą być skończone.")
+        if self.initialization not in {"random", "nearest_neighbor"}:
+            raise ValueError(
+                "initialization musi mieć wartość 'random' albo 'nearest_neighbor'."
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,68 +56,169 @@ class GeneticResult:
     generations_executed: int
 
 
-def _incremental_assignment_score(
-    scenario: Scenario,
+def _projected_metrics(
+    schedules: dict[str, DroneSchedule],
     drone_id: str,
-    current_route: list[str],
-    delivery_id: str,
-    weights: ObjectiveWeights,
-) -> float | None:
-    drone = scenario.drone_map()[drone_id]
-    old_plan = build_route_plan(scenario, drone, current_route)
-    new_plan = build_route_plan(scenario, drone, [*current_route, delivery_id])
-    if not new_plan.feasible:
-        return None
-
-    delta_distance = new_plan.distance_km - old_plan.distance_km
-    delta_empty = new_plan.empty_distance_km - old_plan.empty_distance_km
-    # Czas zakończenia trasy pełni rolę miękkiego równoważenia obciążenia floty.
-    return (
-        weights.total_distance * delta_distance
-        + weights.empty_distance * delta_empty
-        + weights.makespan * new_plan.completion_time_min
+    candidate_schedule: DroneSchedule,
+) -> tuple[float, float]:
+    total_distance = sum(
+        candidate_schedule.total_distance_km
+        if schedule_id == drone_id
+        else schedule.total_distance_km
+        for schedule_id, schedule in schedules.items()
     )
+    completion_times = [
+        candidate_schedule.completion_time_min
+        if schedule_id == drone_id
+        else schedule.completion_time_min
+        for schedule_id, schedule in schedules.items()
+    ]
+    makespan = max(
+        (value for value in completion_times if value is not None),
+        default=0.0,
+    )
+    return total_distance, makespan
+
+
+def _candidate_key(
+    schedules: dict[str, DroneSchedule],
+    drone_id: str,
+    candidate_schedule: DroneSchedule,
+    objective: ObjectiveConfig,
+    operation: str,
+) -> tuple[float, float, int, str, str]:
+    total_distance, makespan = _projected_metrics(
+        schedules, drone_id, candidate_schedule
+    )
+    trip_count = sum(
+        len(candidate_schedule.trips)
+        if schedule_id == drone_id
+        else len(schedule.trips)
+        for schedule_id, schedule in schedules.items()
+    )
+    if objective.normalized_metric is ObjectiveMetric.TOTAL_DISTANCE:
+        return total_distance, makespan, trip_count, drone_id, operation
+    return makespan, total_distance, trip_count, drone_id, operation
 
 
 def decode_permutation(
     scenario: Scenario,
     chromosome: Iterable[str],
-    weights: ObjectiveWeights | None = None,
+    objective: ObjectiveConfig | None = None,
     algorithm: str = "genetic_algorithm",
 ) -> Solution:
-    """Dekoder permutacji do zestawu wykonalnych tras.
+    """Dekoduj permutację do wykonalnego harmonogramu wielomisyjnego.
 
-    Każdy gen jest identyfikatorem dostawy. Kolejność genów określa kolejność
-    rozpatrywania zleceń. Dla każdego zlecenia wybierany jest dron o najmniejszym
-    przyroście ważonego kosztu, który po dopisaniu zlecenia nadal spełnia ograniczenia.
+    Dla każdego genu dekoder porównuje dopisanie dostawy do ostatniej misji
+    oraz rozpoczęcie nowej misji każdego drona. Wybiera ruch najlepszy według
+    jednego, jawnie wybranego kryterium; priorytet dostawy nie wpływa na ocenę.
     """
 
-    weights = weights or ObjectiveWeights()
-    routes: dict[str, list[str]] = {drone.id: [] for drone in scenario.drones}
+    objective = objective or ObjectiveConfig()
+    objective.validate()
+    expected = {delivery.id for delivery in scenario.deliveries}
+    chromosome_tuple = tuple(chromosome)
+    counts = Counter(chromosome_tuple)
+    unknown = set(chromosome_tuple) - expected
+    duplicates = sorted(gene for gene, count in counts.items() if count > 1)
+    missing = expected - set(chromosome_tuple)
+    errors: list[str] = []
+    if unknown:
+        errors.append("nieznane: " + ", ".join(sorted(unknown)))
+    if duplicates:
+        errors.append("duplikaty: " + ", ".join(duplicates))
+    if missing:
+        errors.append("brakujące: " + ", ".join(sorted(missing)))
+    if errors:
+        raise ValueError(
+            "Chromosom musi być dokładną permutacją dostaw ("
+            + "; ".join(errors)
+            + ")."
+        )
+
+    trips_by_drone: dict[str, list[list[str]]] = {
+        drone.id: [] for drone in scenario.drones
+    }
+    schedules = {
+        drone.id: build_drone_schedule(scenario, drone, ())
+        for drone in scenario.drones
+    }
     unassigned: list[str] = []
 
-    for delivery_id in chromosome:
-        candidates: list[tuple[float, str]] = []
+    for delivery_id in chromosome_tuple:
+        candidates: list[
+            tuple[
+                tuple[float, float, int, str, str],
+                str,
+                list[list[str]],
+                DroneSchedule,
+            ]
+        ] = []
         for drone in scenario.drones:
-            score = _incremental_assignment_score(
-                scenario, drone.id, routes[drone.id], delivery_id, weights
+            current_trips = trips_by_drone[drone.id]
+
+            if current_trips:
+                appended_trips = [list(trip) for trip in current_trips]
+                appended_trips[-1].append(delivery_id)
+                appended_schedule = build_drone_schedule(
+                    scenario, drone, appended_trips
+                )
+                if appended_schedule.feasible:
+                    candidates.append(
+                        (
+                            _candidate_key(
+                                schedules,
+                                drone.id,
+                                appended_schedule,
+                                objective,
+                                "append",
+                            ),
+                            drone.id,
+                            appended_trips,
+                            appended_schedule,
+                        )
+                    )
+
+            new_trip_schedule_data = [
+                *[list(trip) for trip in current_trips],
+                [delivery_id],
+            ]
+            new_trip_schedule = build_drone_schedule(
+                scenario, drone, new_trip_schedule_data
             )
-            if score is not None:
-                candidates.append((score, drone.id))
+            if new_trip_schedule.feasible:
+                candidates.append(
+                    (
+                        _candidate_key(
+                            schedules,
+                            drone.id,
+                            new_trip_schedule,
+                            objective,
+                            "new_trip",
+                        ),
+                        drone.id,
+                        new_trip_schedule_data,
+                        new_trip_schedule,
+                    )
+                )
 
         if not candidates:
             unassigned.append(delivery_id)
             continue
 
-        _, selected_drone_id = min(candidates, key=lambda item: (item[0], item[1]))
-        routes[selected_drone_id].append(delivery_id)
+        _, selected_drone_id, selected_trips, selected_schedule = min(
+            candidates, key=lambda item: item[0]
+        )
+        trips_by_drone[selected_drone_id] = selected_trips
+        schedules[selected_drone_id] = selected_schedule
 
     return evaluate_solution(
         scenario=scenario,
-        routes_by_drone=routes,
+        trips_by_drone=trips_by_drone,
         unassigned_delivery_ids=unassigned,
         algorithm=algorithm,
-        weights=weights,
+        objective=objective,
+        metadata={"multi_trip": True, "priority_used": False},
     )
 
 
@@ -160,9 +272,25 @@ def _tournament_select(
     return min(contestants, key=lambda chromosome: fitness[chromosome])
 
 
-def _nearest_neighbor_seed(scenario: Scenario, weights: ObjectiveWeights) -> tuple[str, ...]:
-    solution = solve_nearest_neighbor(scenario, weights)
-    ordered = [delivery_id for route in solution.routes for delivery_id in route.delivery_ids]
+def _mean_population_fitness(
+    population: list[tuple[str, ...]],
+    fitness: dict[tuple[str, ...], float],
+) -> float:
+    """Policz średnią po osobnikach, a nie po unikalnych chromosomach."""
+
+    return float(np.mean([fitness[chromosome] for chromosome in population]))
+
+
+def _nearest_neighbor_seed(
+    scenario: Scenario, objective: ObjectiveConfig
+) -> tuple[str, ...]:
+    solution = solve_nearest_neighbor(scenario, objective)
+    ordered = [
+        delivery_id
+        for schedule in solution.schedules
+        for trip in schedule.trips
+        for delivery_id in trip.delivery_ids
+    ]
     ordered.extend(solution.unassigned_delivery_ids)
     return tuple(ordered)
 
@@ -170,29 +298,32 @@ def _nearest_neighbor_seed(scenario: Scenario, weights: ObjectiveWeights) -> tup
 def solve_genetic(
     scenario: Scenario,
     config: GeneticAlgorithmConfig | None = None,
-    weights: ObjectiveWeights | None = None,
+    objective: ObjectiveConfig | None = None,
 ) -> GeneticResult:
     config = config or GeneticAlgorithmConfig()
-    weights = weights or ObjectiveWeights()
+    objective = objective or ObjectiveConfig()
     config.validate()
-    weights.validate()
+    objective.validate()
 
     delivery_ids = tuple(delivery.id for delivery in scenario.deliveries)
     if not delivery_ids:
-        empty = decode_permutation(scenario, (), weights)
+        empty = decode_permutation(scenario, (), objective)
         return GeneticResult(empty, (empty.objective_value,), (empty.objective_value,), 0)
 
     rng = np.random.default_rng(config.seed)
-    population: list[tuple[str, ...]] = [_nearest_neighbor_seed(scenario, weights)]
+    population: list[tuple[str, ...]] = []
+    if config.initialization == "nearest_neighbor":
+        population.append(_nearest_neighbor_seed(scenario, objective))
     while len(population) < config.population_size:
-        candidate = tuple(rng.permutation(delivery_ids).tolist())
-        population.append(candidate)
+        population.append(tuple(rng.permutation(delivery_ids).tolist()))
 
     cache: dict[tuple[str, ...], Solution] = {}
 
     def solution_for(chromosome: tuple[str, ...]) -> Solution:
         if chromosome not in cache:
-            cache[chromosome] = decode_permutation(scenario, chromosome, weights)
+            cache[chromosome] = decode_permutation(
+                scenario, chromosome, objective
+            )
         return cache[chromosome]
 
     best_history: list[float] = []
@@ -204,12 +335,17 @@ def solve_genetic(
 
     for generation in range(config.generations):
         executed = generation + 1
-        fitness = {chromosome: solution_for(chromosome).objective_value for chromosome in population}
+        fitness = {
+            chromosome: solution_for(chromosome).objective_value
+            for chromosome in population
+        }
         ranked = sorted(population, key=lambda chromosome: fitness[chromosome])
         generation_best = ranked[0]
         generation_best_value = fitness[generation_best]
         best_history.append(generation_best_value)
-        mean_history.append(float(np.mean(list(fitness.values()))))
+
+        # Średnia obejmuje każdego osobnika, również powtarzające się chromosomy.
+        mean_history.append(_mean_population_fitness(population, fitness))
 
         if generation_best_value < best_value - 1e-12:
             best_value = generation_best_value
@@ -245,21 +381,11 @@ def solve_genetic(
             "population_size": config.population_size,
             "generations_executed": executed,
             "seed": config.seed,
+            "initialization": config.initialization,
             "chromosome": list(best_chromosome),
         }
     )
-    final_solution = Solution(
-        algorithm=final_solution.algorithm,
-        routes=final_solution.routes,
-        unassigned_delivery_ids=final_solution.unassigned_delivery_ids,
-        total_distance_km=final_solution.total_distance_km,
-        empty_distance_km=final_solution.empty_distance_km,
-        total_duration_min=final_solution.total_duration_min,
-        makespan_min=final_solution.makespan_min,
-        objective_value=final_solution.objective_value,
-        feasible=final_solution.feasible,
-        metadata=final_metadata,
-    )
+    final_solution = replace(final_solution, metadata=final_metadata)
     return GeneticResult(
         solution=final_solution,
         best_history=tuple(best_history),

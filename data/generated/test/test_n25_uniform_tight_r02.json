@@ -1,0 +1,258 @@
+{
+  "name": "test_n25_uniform_tight_r02",
+  "depot": {
+    "x": 0.0,
+    "y": 0.0
+  },
+  "deliveries": [
+    {
+      "id": "C001",
+      "x": -1.29507,
+      "y": 1.604943,
+      "demand_kg": 0.852878,
+      "service_time_min": 0.928262,
+      "priority": 1
+    },
+    {
+      "id": "C002",
+      "x": -7.179788,
+      "y": -1.152965,
+      "demand_kg": 0.76201,
+      "service_time_min": 1.446791,
+      "priority": 1
+    },
+    {
+      "id": "C003",
+      "x": -3.960216,
+      "y": 4.740845,
+      "demand_kg": 1.046295,
+      "service_time_min": 1.051776,
+      "priority": 1
+    },
+    {
+      "id": "C004",
+      "x": 5.733231,
+      "y": -0.595752,
+      "demand_kg": 0.998905,
+      "service_time_min": 1.597023,
+      "priority": 1
+    },
+    {
+      "id": "C005",
+      "x": 3.300679,
+      "y": 4.955073,
+      "demand_kg": 1.116394,
+      "service_time_min": 1.138289,
+      "priority": 1
+    },
+    {
+      "id": "C006",
+      "x": 0.125324,
+      "y": 5.726235,
+      "demand_kg": 1.084081,
+      "service_time_min": 0.9889,
+      "priority": 1
+    },
+    {
+      "id": "C007",
+      "x": 3.806115,
+      "y": 1.484912,
+      "demand_kg": 1.101118,
+      "service_time_min": 0.973175,
+      "priority": 1
+    },
+    {
+      "id": "C008",
+      "x": -1.859048,
+      "y": -2.287886,
+      "demand_kg": 0.766056,
+      "service_time_min": 1.265148,
+      "priority": 1
+    },
+    {
+      "id": "C009",
+      "x": -4.654817,
+      "y": 3.474851,
+      "demand_kg": 0.950821,
+      "service_time_min": 1.008384,
+      "priority": 1
+    },
+    {
+      "id": "C010",
+      "x": 5.83003,
+      "y": -4.374133,
+      "demand_kg": 1.346949,
+      "service_time_min": 0.979064,
+      "priority": 1
+    },
+    {
+      "id": "C011",
+      "x": 5.481706,
+      "y": 5.817934,
+      "demand_kg": 0.786348,
+      "service_time_min": 0.794175,
+      "priority": 1
+    },
+    {
+      "id": "C012",
+      "x": 2.450568,
+      "y": -6.874368,
+      "demand_kg": 0.853677,
+      "service_time_min": 0.976459,
+      "priority": 1
+    },
+    {
+      "id": "C013",
+      "x": -0.157849,
+      "y": 6.92737,
+      "demand_kg": 1.048557,
+      "service_time_min": 1.352494,
+      "priority": 1
+    },
+    {
+      "id": "C014",
+      "x": 5.683711,
+      "y": 0.278264,
+      "demand_kg": 0.918789,
+      "service_time_min": 1.673128,
+      "priority": 1
+    },
+    {
+      "id": "C015",
+      "x": -7.405287,
+      "y": 1.743578,
+      "demand_kg": 1.182447,
+      "service_time_min": 1.664966,
+      "priority": 1
+    },
+    {
+      "id": "C016",
+      "x": 5.895804,
+      "y": 1.095017,
+      "demand_kg": 1.289126,
+      "service_time_min": 1.218422,
+      "priority": 1
+    },
+    {
+      "id": "C017",
+      "x": -3.231479,
+      "y": 2.228353,
+      "demand_kg": 0.907678,
+      "service_time_min": 0.770059,
+      "priority": 1
+    },
+    {
+      "id": "C018",
+      "x": 5.061655,
+      "y": 6.75393,
+      "demand_kg": 0.784919,
+      "service_time_min": 1.60812,
+      "priority": 1
+    },
+    {
+      "id": "C019",
+      "x": 7.168336,
+      "y": -5.781885,
+      "demand_kg": 1.137692,
+      "service_time_min": 1.582801,
+      "priority": 1
+    },
+    {
+      "id": "C020",
+      "x": -0.138005,
+      "y": 0.131118,
+      "demand_kg": 1.00405,
+      "service_time_min": 1.566804,
+      "priority": 1
+    },
+    {
+      "id": "C021",
+      "x": -3.285355,
+      "y": 3.920393,
+      "demand_kg": 1.195809,
+      "service_time_min": 1.045412,
+      "priority": 1
+    },
+    {
+      "id": "C022",
+      "x": -6.569657,
+      "y": 1.525369,
+      "demand_kg": 0.928579,
+      "service_time_min": 0.961636,
+      "priority": 1
+    },
+    {
+      "id": "C023",
+      "x": -4.933105,
+      "y": -4.638536,
+      "demand_kg": 1.020223,
+      "service_time_min": 1.543041,
+      "priority": 1
+    },
+    {
+      "id": "C024",
+      "x": 7.195287,
+      "y": -0.687325,
+      "demand_kg": 0.944355,
+      "service_time_min": 1.045621,
+      "priority": 1
+    },
+    {
+      "id": "C025",
+      "x": 1.657991,
+      "y": -2.322327,
+      "demand_kg": 0.88875,
+      "service_time_min": 1.421082,
+      "priority": 1
+    }
+  ],
+  "drones": [
+    {
+      "id": "D1",
+      "speed_kmh": 50.416492,
+      "max_range_km": 22.837656,
+      "max_payload_kg": 2.553851,
+      "max_deliveries": 3,
+      "available_from_min": 0.894101,
+      "turnaround_time_min": 7.101694
+    },
+    {
+      "id": "D2",
+      "speed_kmh": 44.266566,
+      "max_range_km": 23.865645,
+      "max_payload_kg": 2.425309,
+      "max_deliveries": 3,
+      "available_from_min": 1.276509,
+      "turnaround_time_min": 6.292769
+    },
+    {
+      "id": "D3",
+      "speed_kmh": 40.280587,
+      "max_range_km": 23.243259,
+      "max_payload_kg": 2.436362,
+      "max_deliveries": 4,
+      "available_from_min": 1.094182,
+      "turnaround_time_min": 6.013179
+    },
+    {
+      "id": "D4",
+      "speed_kmh": 44.578987,
+      "max_range_km": 22.083082,
+      "max_payload_kg": 2.456092,
+      "max_deliveries": 4,
+      "available_from_min": 0.26026,
+      "turnaround_time_min": 6.879263
+    }
+  ],
+  "metadata": {
+    "protocol_version": "1.0.0",
+    "generator_version": "1.0.0",
+    "split": "test",
+    "size": 25,
+    "spatial_distribution": "uniform",
+    "constraint_profile": "tight",
+    "replica": 2,
+    "instance_seed": 11012,
+    "priority_used": false
+  }
+}

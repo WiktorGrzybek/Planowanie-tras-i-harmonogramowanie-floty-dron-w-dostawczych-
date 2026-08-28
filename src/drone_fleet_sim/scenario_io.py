@@ -44,6 +44,7 @@ def scenario_to_dict(scenario: Scenario) -> dict[str, Any]:
                 "max_payload_kg": drone.max_payload_kg,
                 "max_deliveries": drone.max_deliveries,
                 "available_from_min": drone.available_from_min,
+                "turnaround_time_min": drone.turnaround_time_min,
             }
             for drone in scenario.drones
         ],
@@ -59,5 +60,6 @@ def load_scenario(path: str | Path) -> Scenario:
 def save_scenario(scenario: Scenario, path: str | Path) -> None:
     output = Path(path)
     output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("w", encoding="utf-8") as handle:
+    with output.open("w", encoding="utf-8", newline="\n") as handle:
         json.dump(scenario_to_dict(scenario), handle, ensure_ascii=False, indent=2)
+        handle.write("\n")

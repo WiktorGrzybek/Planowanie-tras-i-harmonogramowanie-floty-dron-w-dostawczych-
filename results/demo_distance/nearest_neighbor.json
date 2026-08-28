@@ -1,0 +1,188 @@
+{
+  "algorithm": "nearest_neighbor",
+  "objective_metric": "total_distance",
+  "schedules": [
+    {
+      "drone_id": "D1",
+      "trips": [
+        {
+          "drone_id": "D1",
+          "trip_index": 1,
+          "delivery_ids": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "distance_km": 13.939908761268125,
+          "empty_distance_km": 6.726812023536855,
+          "payload_kg": 2.1,
+          "travel_time_min": 18.182489688610598,
+          "service_time_min": 3.2,
+          "start_time_min": 0.0,
+          "completion_time_min": 21.382489688610598,
+          "feasible": true,
+          "violations": []
+        },
+        {
+          "drone_id": "D1",
+          "trip_index": 2,
+          "delivery_ids": [
+            "P07",
+            "P08",
+            "P06"
+          ],
+          "distance_km": 21.36747623035239,
+          "empty_distance_km": 6.96419413859206,
+          "payload_kg": 2.3,
+          "travel_time_min": 27.870621170024858,
+          "service_time_min": 3.1,
+          "start_time_min": 26.382489688610598,
+          "completion_time_min": 57.35311085863545,
+          "feasible": true,
+          "violations": []
+        }
+      ],
+      "available_from_min": 0.0,
+      "turnaround_time_min": 5.0,
+      "total_distance_km": 35.307384991620516,
+      "empty_distance_km": 13.691006162128915,
+      "travel_time_min": 46.053110858635456,
+      "service_time_min": 6.300000000000001,
+      "total_turnaround_time_min": 5.0,
+      "completion_time_min": 57.35311085863545,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D2",
+      "trips": [
+        {
+          "drone_id": "D2",
+          "trip_index": 1,
+          "delivery_ids": [
+            "P09",
+            "P10",
+            "P11"
+          ],
+          "distance_km": 17.29578045030485,
+          "empty_distance_km": 6.324555320336759,
+          "payload_kg": 2.1,
+          "travel_time_min": 24.708257786149787,
+          "service_time_min": 3.0,
+          "start_time_min": 0.0,
+          "completion_time_min": 27.708257786149787,
+          "feasible": true,
+          "violations": []
+        },
+        {
+          "drone_id": "D2",
+          "trip_index": 2,
+          "delivery_ids": [
+            "P15",
+            "P16",
+            "P17"
+          ],
+          "distance_km": 28.42104797145781,
+          "empty_distance_km": 7.826237921249264,
+          "payload_kg": 2.2,
+          "travel_time_min": 40.60149710208259,
+          "service_time_min": 3.1,
+          "start_time_min": 32.70825778614979,
+          "completion_time_min": 76.40975488823237,
+          "feasible": true,
+          "violations": []
+        }
+      ],
+      "available_from_min": 0.0,
+      "turnaround_time_min": 5.0,
+      "total_distance_km": 45.716828421762656,
+      "empty_distance_km": 14.150793241586022,
+      "travel_time_min": 65.30975488823238,
+      "service_time_min": 6.1,
+      "total_turnaround_time_min": 5.0,
+      "completion_time_min": 76.40975488823237,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D3",
+      "trips": [
+        {
+          "drone_id": "D3",
+          "trip_index": 1,
+          "delivery_ids": [
+            "P05",
+            "P04",
+            "P18"
+          ],
+          "distance_km": 17.63705325125203,
+          "empty_distance_km": 7.762087348130012,
+          "payload_kg": 2.4000000000000004,
+          "travel_time_min": 21.164463901502437,
+          "service_time_min": 2.7,
+          "start_time_min": 1.0,
+          "completion_time_min": 24.864463901502436,
+          "feasible": true,
+          "violations": []
+        }
+      ],
+      "available_from_min": 1.0,
+      "turnaround_time_min": 5.0,
+      "total_distance_km": 17.63705325125203,
+      "empty_distance_km": 7.762087348130012,
+      "travel_time_min": 21.164463901502437,
+      "service_time_min": 2.7,
+      "total_turnaround_time_min": 0.0,
+      "completion_time_min": 24.864463901502436,
+      "feasible": true,
+      "violations": []
+    },
+    {
+      "drone_id": "D4",
+      "trips": [
+        {
+          "drone_id": "D4",
+          "trip_index": 1,
+          "delivery_ids": [
+            "P12",
+            "P13",
+            "P14"
+          ],
+          "distance_km": 17.5606249829175,
+          "empty_distance_km": 5.70087712549569,
+          "payload_kg": 2.2,
+          "travel_time_min": 26.340937474376247,
+          "service_time_min": 3.2,
+          "start_time_min": 3.0,
+          "completion_time_min": 32.54093747437625,
+          "feasible": true,
+          "violations": []
+        }
+      ],
+      "available_from_min": 3.0,
+      "turnaround_time_min": 5.0,
+      "total_distance_km": 17.5606249829175,
+      "empty_distance_km": 5.70087712549569,
+      "travel_time_min": 26.340937474376247,
+      "service_time_min": 3.2,
+      "total_turnaround_time_min": 0.0,
+      "completion_time_min": 32.54093747437625,
+      "feasible": true,
+      "violations": []
+    }
+  ],
+  "unassigned_delivery_ids": [],
+  "total_distance_km": 116.2218916475527,
+  "empty_distance_km": 41.30476387734063,
+  "total_duration_min": 187.1682671227465,
+  "makespan_min": 76.40975488823237,
+  "objective_value": 116.2218916475527,
+  "feasible": true,
+  "metadata": {
+    "multi_trip": true,
+    "priority_used": false,
+    "structural_violations": 0,
+    "trip_violations": 0
+  },
+  "trip_count": 6
+}

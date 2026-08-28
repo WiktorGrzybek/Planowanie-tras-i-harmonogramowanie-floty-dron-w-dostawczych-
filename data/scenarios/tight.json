@@ -16,9 +16,9 @@
     {"id":"P12","x":-3.0,"y":0.0,"demand_kg":0.8,"service_time_min":1.0,"priority":1}
   ],
   "drones": [
-    {"id":"D1","speed_kmh":43.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":0.0},
-    {"id":"D2","speed_kmh":45.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":0.0},
-    {"id":"D3","speed_kmh":40.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":2.0}
+    {"id":"D1","speed_kmh":43.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":0.0,"turnaround_time_min":5.0},
+    {"id":"D2","speed_kmh":45.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":0.0,"turnaround_time_min":5.0},
+    {"id":"D3","speed_kmh":40.0,"max_range_km":25.0,"max_payload_kg":3.2,"max_deliveries":4,"available_from_min":2.0,"turnaround_time_min":5.0}
   ],
   "metadata": {"description": "Scenariusz z ciasnymi ograniczeniami", "coordinate_unit": "km"}
 }

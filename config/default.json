@@ -1,10 +1,8 @@
 {
-  "objective_weights": {
-    "total_distance": 1.0,
-    "makespan": 0.25,
-    "empty_distance": 0.4,
-    "unassigned_delivery": 10000.0,
-    "constraint_violation": 10000.0
+  "objective": {
+    "metric": "total_distance",
+    "unassigned_delivery_penalty": 1000000.0,
+    "constraint_violation_penalty": 1000000.0
   },
   "genetic_algorithm": {
     "population_size": 80,
@@ -14,6 +12,7 @@
     "tournament_size": 3,
     "elite_size": 4,
     "stagnation_generations": 45,
-    "seed": 42
+    "seed": 42,
+    "initialization": "random"
   }
 }

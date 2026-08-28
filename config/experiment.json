@@ -1,0 +1,64 @@
+{
+  "protocol_version": "1.0.0",
+  "generator_version": "1.0.0",
+  "sizes": [10, 25, 50],
+  "spatial_distributions": ["uniform", "clustered"],
+  "constraint_profiles": ["normal", "tight"],
+  "test_replicas": 5,
+  "tuning_replicas": 2,
+  "split_seed_bases": {
+    "tuning": 20000,
+    "test": 10000
+  },
+  "objectives": ["total_distance", "makespan"],
+  "ga_repetitions": 30,
+  "ga_seed_base": 300000,
+  "tuning_repetitions": 5,
+  "tuning_grid": [
+    {"population_size": 60, "generations": 120, "mutation_rate": 0.15},
+    {"population_size": 60, "generations": 120, "mutation_rate": 0.30},
+    {"population_size": 100, "generations": 200, "mutation_rate": 0.15},
+    {"population_size": 100, "generations": 200, "mutation_rate": 0.30}
+  ],
+  "generator": {
+    "map_half_width_km": {
+      "normal": 10.0,
+      "tight": 7.5
+    },
+    "cluster_count": 3,
+    "cluster_std_fraction": 0.14,
+    "delivery": {
+      "normal": {
+        "demand_kg": [0.35, 1.25],
+        "service_time_min": [0.5, 1.5]
+      },
+      "tight": {
+        "demand_kg": [0.70, 1.40],
+        "service_time_min": [0.75, 1.75]
+      }
+    },
+    "fleet_size_by_delivery_count": {
+      "10": 2,
+      "25": 4,
+      "50": 6
+    },
+    "drone_profiles": {
+      "normal": {
+        "speed_kmh": [42.0, 58.0],
+        "max_range_km": [32.0, 38.0],
+        "max_payload_kg": [4.0, 5.0],
+        "max_deliveries": [5, 7],
+        "available_from_min": [0.0, 2.0],
+        "turnaround_time_min": [4.0, 6.0]
+      },
+      "tight": {
+        "speed_kmh": [38.0, 52.0],
+        "max_range_km": [22.0, 25.0],
+        "max_payload_kg": [2.4, 3.2],
+        "max_deliveries": [3, 4],
+        "available_from_min": [0.0, 4.0],
+        "turnaround_time_min": [6.0, 8.0]
+      }
+    }
+  }
+}
