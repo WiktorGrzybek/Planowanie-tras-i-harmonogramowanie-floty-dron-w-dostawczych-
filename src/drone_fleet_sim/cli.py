@@ -16,8 +16,14 @@ from .integrity import BenchmarkValidationError, validate_benchmark
 from .objective import ObjectiveMetric
 from .reporting import save_comparison_csv, save_solution_json
 from .preflight import run_preflight
+from .progress import ProgressUpdate
+from .reproducibility import GitStateError, require_clean_tracked_git
 from .scenario_io import load_scenario
-from .tuning import run_tuning
+from .tuning import (
+    TuningValidationError,
+    run_tuning,
+    validate_tuning_results,
+)
 from .visualization import plot_convergence, plot_schedule_timeline, plot_solution
 
 
@@ -77,6 +83,17 @@ def _build_parser() -> argparse.ArgumentParser:
     tune.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     tune.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
     tune.add_argument("--no-resume", action="store_true")
+
+    validate_tuning = subparsers.add_parser(
+        "validate-tuning",
+        help="Sprawdź kompletność i integralność pełnego strojenia GA.",
+    )
+    validate_tuning.add_argument("output_directory", type=Path)
+    validate_tuning.add_argument(
+        "--scenarios", type=Path, default=Path("data/generated")
+    )
+    validate_tuning.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    validate_tuning.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
 
     benchmark = subparsers.add_parser(
         "benchmark",
@@ -226,6 +243,8 @@ def _validate_benchmark(args: argparse.Namespace) -> int:
 
 
 def _benchmark(args: argparse.Namespace) -> int:
+    if args.split == "test":
+        require_clean_tracked_git()
     app_config = load_application_config(args.config)
     protocol = load_experiment_protocol(args.protocol)
     objectives = (
@@ -250,6 +269,7 @@ def _benchmark(args: argparse.Namespace) -> int:
         repetitions=args.repetitions,
         objectives=objectives,
         resume=not args.no_resume,
+        progress_callback=_print_progress,
     )
     print(
         f"Scenariusze: {summary.scenario_count}, oczekiwane wiersze: "
@@ -260,6 +280,7 @@ def _benchmark(args: argparse.Namespace) -> int:
 
 
 def _tune(args: argparse.Namespace) -> int:
+    require_clean_tracked_git()
     app_config = load_application_config(args.config)
     protocol = load_experiment_protocol(args.protocol)
     summary = run_tuning(
@@ -269,6 +290,7 @@ def _tune(args: argparse.Namespace) -> int:
         app_config.genetic_algorithm,
         app_config.objective,
         resume=not args.no_resume,
+        progress_callback=_print_progress,
     )
     print(
         f"Strojenie: {summary.scenario_count} scenariuszy, "
@@ -277,6 +299,58 @@ def _tune(args: argparse.Namespace) -> int:
         f"{summary.selected_config_json}"
     )
     return 0
+
+
+def _validate_tuning(args: argparse.Namespace) -> int:
+    app_config = load_application_config(args.config)
+    protocol = load_experiment_protocol(args.protocol)
+    result = validate_tuning_results(
+        args.output_directory,
+        args.scenarios,
+        protocol,
+        app_config.genetic_algorithm,
+        app_config.objective,
+    )
+    print(
+        f"Strojenie kompletne: {result.actual_rows}/{result.expected_rows}. "
+        f"Raport: {result.validation_json}"
+    )
+    return 0
+
+
+def _format_duration(seconds: float | None) -> str:
+    if seconds is None:
+        return "oczekiwanie"
+    seconds = max(0, int(round(seconds)))
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+
+
+def _print_progress(update: ProgressUpdate) -> None:
+    if update.phase == "start":
+        label = "Strojenie" if update.operation == "tune" else "Benchmark"
+        mode = "resume" if update.is_resume else "nowe uruchomienie"
+        print(
+            f"{label}: istniejące wiersze={update.existing_rows}, "
+            f"wszystkie oczekiwane={update.expected_rows}, tryb={mode}",
+            flush=True,
+        )
+        return
+    details = " ".join(
+        f"{name}={value}" for name, value in update.context.items()
+    )
+    runtime = (
+        f"{update.last_runtime_sec:.3f}s"
+        if update.last_runtime_sec is not None
+        else "n/d"
+    )
+    print(
+        f"[{update.completed_rows}/{update.expected_rows} | "
+        f"{update.percent:.2f}%] {details} czas={runtime} "
+        f"ETA={_format_duration(update.eta_sec)}",
+        flush=True,
+    )
 
 
 def _analyze(args: argparse.Namespace) -> int:
@@ -325,13 +399,29 @@ def main() -> int:
             return _validate_benchmark(args)
         if args.command == "tune":
             return _tune(args)
+        if args.command == "validate-tuning":
+            return _validate_tuning(args)
         if args.command == "benchmark":
             return _benchmark(args)
         if args.command == "analyze":
             return _analyze(args)
         if args.command == "preflight":
             return _preflight(args)
-    except (BenchmarkValidationError, AnalysisValidationError) as error:
+    except KeyboardInterrupt:
+        print(
+            "\nPrzerwano przez Ctrl+C. Wszystkie wcześniej ukończone wiersze "
+            "zostały zapisane. Bieżący niedokończony wiersz zostanie wykonany "
+            "ponownie. Wznów przez ponowne uruchomienie identycznej komendy.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 130
+    except (
+        BenchmarkValidationError,
+        AnalysisValidationError,
+        TuningValidationError,
+        GitStateError,
+    ) as error:
         print(f"BŁĄD: {error}", file=sys.stderr)
         return 1
     parser.error("Nieobsługiwane polecenie.")

@@ -54,6 +54,12 @@ celów. Konfigurację wybiera się według kolejności:
 3. niższa mediana runtime,
 4. stabilny `candidate_id`.
 
+Pełne strojenie obejmuje 1440 zapisanych wierszy. CLI pokazuje postęp i ETA po
+każdym uruchomieniu, a przerwanie zachowuje ukończone wiersze. Resume najpierw
+waliduje każdy istniejący rekord i odrzuca duplikaty, obce konfiguracje, seedy
+oraz odwołania do splitu `test`. Konfiguracje i wykresy strojenia są tworzone
+dopiero po ścisłym potwierdzeniu kompletności przez `validate-tuning`.
+
 ## Benchmark testowy i odtwarzalność
 
 Dla każdego z 60 scenariuszy i obu celów NN jest wykonywany raz, a GA 30 razy z
@@ -62,9 +68,11 @@ niezależnymi, zapisanymi seedami. Powstaje 120 wierszy NN i 3600 wierszy GA,
 
 Snapshot zapisuje SHA-256 manifestu i wszystkich użytych scenariuszy, commit
 Git, wersję Pythona, platformę, wersję projektu, NumPy i SciPy, pełny protokół,
-konfiguracje celu i GA oraz czas rozpoczęcia UTC. Resume porównuje wszystkie te
-dane poza czasem rozpoczęcia i odmawia połączenia wyników po zmianie manifestu,
-scenariusza, konfiguracji, protokołu, generatora lub środowiska.
+konfiguracje celu i GA, stan `git_tracked_dirty` oraz czas rozpoczęcia UTC.
+Resume porównuje wszystkie te dane poza czasem rozpoczęcia i odmawia połączenia
+wyników po zmianie manifestu, scenariusza, konfiguracji, protokołu, generatora,
+commita, stanu śledzonych plików lub środowiska. Nieśledzone pliki wynikowe nie
+są traktowane jako zmiana kodu.
 
 ## Analiza statystyczna
 

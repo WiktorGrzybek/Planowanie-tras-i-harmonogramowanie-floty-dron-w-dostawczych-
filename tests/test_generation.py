@@ -22,6 +22,12 @@ def test_configuration_files_are_active_and_valid() -> None:
     assert protocol.instance_count("test") == 60
     assert protocol.ga_repetitions == 30
     assert len(protocol.tuning_grid) == 6
+    assert (
+        protocol.instance_count("tuning")
+        * len(protocol.objectives)
+        * len(protocol.tuning_grid)
+        * protocol.tuning_repetitions
+    ) == 1440
     assert {
         candidate["population_size"] * candidate["generations"]
         for candidate in protocol.tuning_grid

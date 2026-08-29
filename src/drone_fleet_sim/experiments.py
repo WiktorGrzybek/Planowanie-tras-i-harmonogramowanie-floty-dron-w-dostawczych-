@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import json
 from dataclasses import asdict, dataclass, replace
+from math import isfinite
 from pathlib import Path
 from time import perf_counter
 from typing import Iterable, Mapping
@@ -11,6 +12,7 @@ from .algorithms import GeneticAlgorithmConfig, solve_genetic, solve_nearest_nei
 from .configuration import ExperimentProtocol
 from .integrity import validated_scenario_paths
 from .objective import ObjectiveConfig, ObjectiveMetric
+from .progress import ProgressCallback, ProgressTracker
 from .reproducibility import comparable_snapshot, create_snapshot
 from .scenario_io import load_scenario
 
@@ -72,9 +74,11 @@ def _stable_instance_seed(name: str) -> int:
     return value
 
 
-def _completed_keys(output_csv: Path) -> set[tuple[str, str, str, int]]:
+def _completed_rows(
+    output_csv: Path,
+) -> tuple[set[tuple[str, str, str, int]], list[float]]:
     if not output_csv.exists():
-        return set()
+        return set(), []
     with output_csv.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         if tuple(reader.fieldnames or ()) != RESULT_FIELDS:
@@ -82,15 +86,34 @@ def _completed_keys(output_csv: Path) -> set[tuple[str, str, str, int]]:
                 "Istniejący plik wyników ma inny schemat. Wybierz nowy katalog "
                 "albo świadomie usuń stary plik."
             )
-        return {
-            (
-                row["scenario"],
-                row["objective_metric"],
-                row["algorithm"],
-                int(row["repetition"]),
-            )
-            for row in reader
-        }
+        completed: set[tuple[str, str, str, int]] = set()
+        runtimes: list[float] = []
+        for line_number, row in enumerate(reader, start=2):
+            try:
+                key = (
+                    row["scenario"],
+                    row["objective_metric"],
+                    row["algorithm"],
+                    int(row["repetition"]),
+                )
+                runtime = float(row["runtime_sec"])
+            except (KeyError, TypeError, ValueError) as error:
+                raise ValueError(
+                    f"{output_csv}: niepoprawny wiersz {line_number}: {error}"
+                ) from error
+            if key in completed:
+                raise ValueError(
+                    f"{output_csv}: zduplikowany klucz w wierszu {line_number}: "
+                    f"{key}"
+                )
+            if not isfinite(runtime) or runtime < 0:
+                raise ValueError(
+                    f"{output_csv}: niepoprawny runtime_sec w wierszu "
+                    f"{line_number}: {runtime!r}"
+                )
+            completed.add(key)
+            runtimes.append(runtime)
+        return completed, runtimes
 
 
 def _objective_dict(objective: ObjectiveConfig) -> dict[str, object]:
@@ -179,6 +202,7 @@ def run_benchmark(
     objectives: Iterable[str] | None = None,
     resume: bool = True,
     scenario_names: Iterable[str] | None = None,
+    progress_callback: ProgressCallback | None = None,
 ) -> BenchmarkRunSummary:
     protocol.validate()
     if split not in {"tuning", "test"}:
@@ -259,10 +283,24 @@ def run_benchmark(
             json.dump(snapshot, handle, ensure_ascii=False, indent=2)
             handle.write("\n")
 
-    completed = _completed_keys(output_csv) if resume else set()
+    was_existing_run = output_csv.exists()
+    if resume:
+        completed, previous_runtimes = _completed_rows(output_csv)
+    else:
+        completed, previous_runtimes = set(), []
     existing_rows = len(completed)
     needs_header = not output_csv.exists()
     new_rows = 0
+    expected_rows = len(scenario_paths) * len(objective_values) * (1 + repetitions)
+    progress = ProgressTracker(
+        operation="benchmark",
+        expected_rows=expected_rows,
+        existing_rows=existing_rows,
+        is_resume=was_existing_run,
+        callback=progress_callback,
+        previous_runtimes=previous_runtimes,
+    )
+    progress.start()
 
     with output_csv.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(
@@ -308,6 +346,15 @@ def run_benchmark(
                     handle.flush()
                     completed.add(nn_key)
                     new_rows += 1
+                    progress.complete(
+                        runtime_sec=runtime,
+                        context={
+                            "scenariusz": scenario.name,
+                            "cel": metric,
+                            "algorytm": "NN",
+                            "powtórzenie": 0,
+                        },
+                    )
 
                 for repetition in range(1, repetitions + 1):
                     ga_key = (scenario.name, metric, "genetic_algorithm", repetition)
@@ -344,8 +391,16 @@ def run_benchmark(
                     handle.flush()
                     completed.add(ga_key)
                     new_rows += 1
+                    progress.complete(
+                        runtime_sec=runtime,
+                        context={
+                            "scenariusz": scenario.name,
+                            "cel": metric,
+                            "algorytm": "GA",
+                            "powtórzenie": repetition,
+                        },
+                    )
 
-    expected_rows = len(scenario_paths) * len(objective_values) * (1 + repetitions)
     return BenchmarkRunSummary(
         output_csv=output_csv,
         snapshot_json=snapshot_path,

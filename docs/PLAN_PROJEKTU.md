@@ -1,7 +1,7 @@
 # Techniczny plan całego projektu
 
-Plan obejmuje pełny zakres metryczki projektu, a nie harmonogram sezonowy.
-README i status tego pliku należy aktualizować równolegle przy każdym etapie.
+Plan obejmuje pełny zakres metryczki projektu. README i status tego pliku
+należy aktualizować równolegle przy każdym etapie.
 
 ## ETAP 1 — UKOŃCZONY
 
@@ -28,26 +28,35 @@ README i status tego pliku należy aktualizować równolegle przy każdym etapie
 - runner ze wznowieniem i snapshotem,
 - infrastruktura strojenia i analizy.
 
-## ETAP 4 — AKTUALNIE REALIZOWANY
+## ETAP 4 — UKOŃCZONY
 
 - kontrola integralności benchmarku,
-- dopracowanie strojenia parametrów,
-- kompletność analizy statystycznej,
-- tabele i wykresy wyników,
-- testy przedeksperymentalne.
+- protokół 6 kandydatów o równym nominalnym budżecie,
+- kompletność analizy statystycznej i SciPy,
+- automatyczne tabele i wykresy,
+- testy przedeksperymentalne i diagnostyczny preflight.
 
-## ETAP 5 — DO WYKONANIA PO PONOWNYM AUDYCIE
+## ETAP 5 — AKTUALNIE REALIZOWANY: PRZYGOTOWANIE I STROJENIE
 
-- pełne strojenie wyłącznie na splicie `tuning`,
-- wybór konfiguracji osobno dla `total_distance` i `makespan`,
-- zamrożenie konfiguracji.
+- widoczny postęp, ETA, checkpoint i bezpieczne resume,
+- blokada długich poleceń przy zmienionych śledzonych plikach Git,
+- ścisła walidacja częściowych rekordów przed wznowieniem,
+- pełne strojenie 1440 uruchomień wyłącznie na splicie `tuning`,
+- walidacja kompletności poleceniem `validate-tuning`,
+- wybór i zamrożenie konfiguracji osobno dla `total_distance` i `makespan`.
 
-## ETAP 6 — DO WYKONANIA
+Kod przygotowujący długie uruchomienie jest gotowy, ale właściwe 1440
+uruchomień użytkownik wykona ręcznie w CMD. Split `test` nie może wpływać na
+żadną decyzję strojenia.
 
-- końcowy benchmark na 60 scenariuszach testowych,
+## ETAP 6 — BENCHMARK I ANALIZA KOŃCOWA
+
+- benchmark na 60 scenariuszach splitu `test`,
 - 30 niezależnych uruchomień GA na scenariusz i cel,
 - 3720 wierszy wyników,
 - analiza statystyczna i finalne wykresy.
+
+Etap pozostaje zablokowany do czasu ukończenia i zamrożenia strojenia.
 
 ## ETAP 7 — CODE FREEZE
 
@@ -56,12 +65,19 @@ README i status tego pliku należy aktualizować równolegle przy każdym etapie
 - brak krytycznych błędów,
 - zamrożenie kodu i danych.
 
-## ETAP 8 — PRACA INŻYNIERSKA
+## ETAP 8 — PRACA INŻYNIERSKA W LATEX-U
 
-- Word powstanie dopiero po końcowych wynikach,
-- literatura, model, architektura, algorytmy, metodologia, wyniki,
-  ograniczenia i wnioski.
+- katalog `thesis/` powstanie dopiero po zakończeniu kodu, benchmarku i
+  końcowej analizy,
+- dokument źródłowy będzie składał się z plików `.tex`,
+- bibliografia będzie przechowywana w pliku `.bib`,
+- wykresy i diagramy będą dołączane jako pliki graficzne,
+- rezultatem będzie skompilowany PDF,
+- struktura zostanie dopasowana do oficjalnego szablonu lub wymagań uczelni,
+- zakres obejmie literaturę, model, architekturę, algorytmy, metodologię,
+  wyniki, ograniczenia i wnioski.
 
-Nie tworzymy jeszcze dokumentu DOCX pracy inżynierskiej. 2-opt, insertion i
-repair nie należą do głównego algorytmu; można je rozważyć wyłącznie jako
-przyszłe warianty po zakończeniu badania głównego.
+Nie tworzymy teraz plików LaTeX ani katalogu `thesis/`. Istniejący DOCX jest
+wyłącznie metryczką tematu i materiałem źródłowym, a nie szablonem pracy.
+2-opt, insertion i repair nie należą do głównego algorytmu; można je rozważyć
+wyłącznie jako przyszłe warianty po zakończeniu badania głównego.

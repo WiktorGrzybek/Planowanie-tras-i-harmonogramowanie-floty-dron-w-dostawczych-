@@ -27,25 +27,37 @@ def test_runner_resume_and_scenario_level_analysis(tmp_path) -> None:
         seed=1,
     )
 
+    progress = []
     first = run_benchmark(
         scenarios,
         results,
         protocol,
         base_config=config,
         split="test",
+        progress_callback=progress.append,
     )
+    resume_progress = []
     second = run_benchmark(
         scenarios,
         results,
         protocol,
         base_config=config,
         split="test",
+        progress_callback=resume_progress.append,
     )
 
     assert first.scenario_count == 4
     assert first.expected_rows == 24
     assert first.new_rows == 24
     assert second.new_rows == 0
+    assert progress[0].phase == "start"
+    assert progress[0].existing_rows == 0
+    assert progress[0].is_resume is False
+    assert progress[-1].completed_rows == 24
+    assert resume_progress[0].phase == "start"
+    assert resume_progress[0].existing_rows == 24
+    assert resume_progress[0].is_resume is True
+    assert len(resume_progress) == 1
     with first.output_csv.open("r", encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert len(rows) == 24
@@ -173,6 +185,45 @@ def test_runner_resume_rejects_changed_manifest(tmp_path) -> None:
     )
 
     with pytest.raises(ValueError, match="Snapshot"):
+        run_benchmark(
+            scenarios,
+            results,
+            protocol,
+            base_config=config,
+            split="test",
+            repetitions=1,
+        )
+
+
+def test_runner_resume_rejects_duplicate_key(tmp_path) -> None:
+    protocol = tiny_protocol()
+    scenarios = tmp_path / "scenarios"
+    results = tmp_path / "results"
+    generate_benchmark(protocol, scenarios)
+    config = GeneticAlgorithmConfig(
+        population_size=6,
+        generations=2,
+        tournament_size=2,
+        elite_size=1,
+        stagnation_generations=2,
+    )
+    summary = run_benchmark(
+        scenarios,
+        results,
+        protocol,
+        base_config=config,
+        split="test",
+        repetitions=1,
+    )
+    with summary.output_csv.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    with summary.output_csv.open("a", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=RESULT_FIELDS, lineterminator="\n"
+        )
+        writer.writerow(rows[0])
+
+    with pytest.raises(ValueError, match="zduplikowany klucz"):
         run_benchmark(
             scenarios,
             results,

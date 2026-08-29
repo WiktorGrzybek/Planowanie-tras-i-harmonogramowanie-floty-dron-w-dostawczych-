@@ -6,9 +6,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable
 
-import matplotlib.pyplot as plt
+import matplotlib
 import numpy as np
 from scipy import stats
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 
 class AnalysisValidationError(ValueError):

@@ -2,7 +2,7 @@
 
 Projekt pracy inżynierskiej Wiktora Grzybowskiego: symulacyjne porównanie
 algorytmu nearest neighbor i prostego algorytmu genetycznego w statycznym,
-deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.4.0`.
+deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.5.0`.
 
 ## Zakres projektu
 
@@ -102,11 +102,23 @@ Preflight używa jednej instancji `n=10`, obu celów, NN i dwóch krótkich
 uruchomień GA; sprawdza zapis, resume oraz diagnostyczną analizę z tabelami i
 wykresami. Nie modyfikuje `data/generated` ani `results/baseline`.
 
-Po ponownym audycie można wykonać pełne strojenie, wyłącznie na splicie
-`tuning`:
+Pełne strojenie korzysta wyłącznie ze splitu `tuning` i obejmuje 1440
+uruchomień GA. Może trwać wiele godzin. Przed startem repozytorium musi być
+czyste — polecenie odmówi pracy, gdy śledzone lub staged pliki różnią się od
+`HEAD`. Nie należy edytować śledzonych plików podczas eksperymentu.
+
+PowerShell:
 
 ```powershell
 python run_demo.py tune data/generated --protocol config/experiment.json `
+  --output results/tuning
+```
+
+CMD:
+
+```bat
+python run_demo.py tune data/generated ^
+  --protocol config/experiment.json ^
   --output results/tuning
 ```
 
@@ -116,6 +128,30 @@ Siatka obejmuje sześciu kandydatów: trzy pary
 żądań oceny. Jest to analiza wpływu `mutation_rate` i kompromisu
 `population_size–generations` przy podobnym budżecie, a nie niezależna
 identyfikacja czystego wpływu obu parametrów.
+
+Na początku polecenie wypisuje liczbę istniejących i oczekiwanych wierszy oraz
+tryb nowego uruchomienia albo resume. Po każdym zakończonym uruchomieniu
+pojawia się jeden wiersz postępu z procentem, scenariuszem, celem, kandydatem,
+powtórzeniem, czasem i ETA. Nie jest drukowany postęp pojedynczych pokoleń.
+
+Po `Ctrl+C` wszystkie ukończone wiersze pozostają zapisane. Niedokończone
+uruchomienie zostanie wykonane od początku po ponownym wywołaniu identycznej
+komendy. Częściowy CSV nie tworzy konfiguracji zamrożonej ani końcowych
+wykresów strojenia.
+
+Kompletność strojenia należy potwierdzić poleceniem:
+
+```bat
+python run_demo.py validate-tuning results/tuning ^
+  --scenarios data/generated ^
+  --protocol config/experiment.json
+```
+
+Poprawny wynik kończy się komunikatem
+`Strojenie kompletne: 1440/1440` i tworzy deterministyczny
+`tuning_validation.json`. Walidator sprawdza schemat, wszystkie kombinacje,
+seedy, konfiguracje, budżety, duplikaty, wartości liczbowe, snapshot, manifest,
+commit i brak ścieżek splitu `test`.
 
 Po osobnym wyborze i zamrożeniu konfiguracji dla obu celów końcowy benchmark
 uruchamia się poleceniem:
@@ -146,9 +182,11 @@ przed sparowaniem z pojedynczym wynikiem NN.
 Polecenia `tune` i `benchmark` domyślnie wznawiają zgodny katalog wynikowy.
 Snapshot wiąże wyniki z pełnym protokołem i konfiguracją, hashem manifestu,
 hashami scenariuszy, wersją generatora, commitem Git, Pythonem, platformą oraz
-wersjami projektu, NumPy i SciPy. Zmiana któregokolwiek z tych elementów
-powoduje odmowę wznowienia. `--no-resume` wymaga pustego katalogu wynikowego.
-Po zmianie kodu lub danych trzeba wskazać nowy katalog wyników.
+wersjami projektu, NumPy i SciPy. Zapisuje też `git_tracked_dirty`, obejmujące
+zmiany śledzone i staged względem `HEAD`, lecz ignorujące nieśledzone wyniki.
+Zmiana któregokolwiek z tych elementów powoduje odmowę wznowienia.
+`--no-resume` wymaga pustego katalogu wynikowego. Po zmianie kodu lub danych
+trzeba najpierw zatwierdzić kod i wskazać nowy katalog wyników.
 
 ## Pliki wynikowe
 
@@ -161,12 +199,24 @@ Najważniejsze katalogi mają odrębne znaczenie:
   wrażliwości i zamrożone konfiguracje,
 - `results/benchmark_test` — przyszły właściwy benchmark na splicie `test`.
 
-Strojenie zapisuje między innymi `tuning_raw_results.csv`,
+Podczas pracy strojenie zapisuje `tuning_raw_results.csv` i
+`tuning_snapshot.json`. Dopiero po kompletnych 1440 wierszach tworzy
 `tuning_candidates.csv`, `tuning_summary.json`, `selected_ga_config.json`,
-`tuning_sensitivity.png` i `tuning_runtime.png`. Analiza tworzy raport Markdown,
+`tuning_sensitivity.png`, `tuning_runtime.png` i
+`tuning_validation.json`. Analiza tworzy raport Markdown,
 JSON statystyk, tabele ogólne/czynnikowe/runtime/wykonalności oraz sześć wykresów
 porównawczych. Wszystkie wykresy mają polskie opisy, jawne jednostki i co
 najmniej 220 DPI.
+
+## Plan dokumentacji pracy
+
+Właściwa praca inżynierska powstanie po zamknięciu kodu, benchmarku i końcowej
+analizy. Źródłem będą pliki `.tex`, bibliografia będzie przechowywana w pliku
+`.bib`, a wykresy i diagramy zostaną dołączone jako pliki graficzne.
+Rezultatem będzie również skompilowany PDF. Katalog `thesis/` zostanie
+utworzony dopiero na tym etapie, a struktura LaTeX-a będzie dopasowana do
+oficjalnego szablonu lub wymagań uczelni. Obecny plik DOCX jest wyłącznie
+metryczką tematu i materiałem źródłowym, nie szablonem właściwej pracy.
 
 Szczegóły znajdują się w [modelu badawczym](docs/MODEL_BADAWCZY.md),
 [protokole eksperymentu](docs/PROTOKOL_EKSPERYMENTU.md),

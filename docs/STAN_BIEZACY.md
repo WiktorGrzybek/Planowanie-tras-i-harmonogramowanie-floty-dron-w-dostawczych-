@@ -1,43 +1,43 @@
 # Stan bieżący projektu
 
-## Wersja 0.4.0 — przygotowanie finalnego protokołu
+## Wersja 0.5.0 — bezpieczne strojenie
 
-Ukończono model wielomisyjny `TripPlan -> DroneSchedule -> Solution`, obsługę
-wielu kolejnych misji jednego drona, `turnaround_time_min`, osobne cele
-`total_distance` i `makespan`, JSON, SQLite, CLI oraz wizualizacje tras i
-harmonogramów. Nearest neighbor i GA respektują ograniczenia każdej misji, a
-priorytet dostawy nie wpływa na główne porównanie.
+Model badawczy, nearest neighbor, algorytm genetyczny, funkcje celu i protokół
+eksperymentu pozostają bez zmian. Siatka nadal obejmuje sześciu kandydatów,
+pięć powtórzeń, oba cele i wyłącznie 24 scenariusze splitu `tuning`.
 
-Gotowa infrastruktura badawcza obejmuje:
+Do infrastruktury długich uruchomień dodano:
 
-- deterministyczny generator 24 instancji tuningowych i 60 testowych,
-- manifest z SHA-256, rozłączne seedy i pełny walidator integralności,
-- runner z checkpointem po każdym wierszu i ścisłym snapshotem danych,
-  konfiguracji, protokołu, środowiska oraz commita Git,
-- wznowienie odrzucające zmieniony manifest, scenariusz lub konfigurację,
-- sześciu kandydatów GA o nominalnym budżecie 12 000 ocen każdy,
-- wybór konfiguracji osobno dla obu celów, tylko na splicie `tuning`,
-- rejestrację pokoleń, wszystkich żądań fitness, unikalnych chromosomów i early
-  stopping,
-- analizę agregującą 30 powtórzeń GA medianą przed parowaniem z NN,
-- test Wilcoxona z SciPy, korelację rangowo-biseryjną, bootstrapowy CI i
-  korektę Holma,
-- ścisłą kontrolę kompletności i jawny tryb diagnostyczny
-  `--allow-incomplete`,
-- automatyczne raporty, tabele, wykresy strojenia i wyników,
-- polecenie preflight sprawdzające krótki przepływ wraz z resume.
+- wspólny, testowalny callback postępu dla `tune` i `benchmark`,
+- komunikat startowy z istniejącymi i oczekiwanymi wierszami,
+- jeden wpis po każdym ukończonym uruchomieniu z procentem, czasem i ETA,
+- natychmiastowy flush CSV oraz czytelną obsługę `Ctrl+C` z kodem 130,
+- wykrywanie duplikatów zamiast maskowania ich konwersją do `set`,
+- `git_tracked_dirty` w snapshotach, obejmujące tracked i staged względem
+  `HEAD`, ale ignorujące pliki nieśledzone,
+- blokadę CLI dla `tune` i benchmarku splitu `test`, gdy śledzony kod jest
+  zmieniony,
+- ścisłą walidację każdego istniejącego rekordu przed resume,
+- polecenie `validate-tuning` i deterministyczny
+  `tuning_validation.json`,
+- tworzenie wybranych konfiguracji, tabel i wykresów dopiero po kompletnych
+  1440 wierszach.
+
+Pełne strojenie nie zostało jeszcze uruchomione. Split `test` nadal nie został
+wykorzystany do strojenia ani żadnej decyzji o parametrach. Następną ręczną
+operacją jest 1440 uruchomień tuningowych wykonanych w CMD. Benchmark testowy
+3720 wierszy oraz analiza końcowa pozostają zabronione do czasu ukończenia,
+walidacji i zamrożenia strojenia.
 
 `results/baseline`, `results/demo_distance`, `results/demo_makespan` i
-`results/preflight` nie są wynikami końcowego eksperymentu. Preflight jest
-wyraźnie diagnostyczny.
+`results/preflight` pozostają materiałami kontrolnymi i diagnostycznymi, nie
+wynikami końcowymi.
 
-## Następne kroki
+## Dokumentacja pracy
 
-1. Ponownie zaudytować kod, protokół i założenia generatora.
-2. Uruchomić pełne strojenie wyłącznie na 24 instancjach `tuning`.
-3. Zamrozić osobne konfiguracje dla dystansu i makespanu.
-4. Uruchomić benchmark testowy dający 3720 wierszy.
-5. Wykonać końcową analizę i dopiero potem rozpocząć dokument pracy w Wordzie.
-
-Na obecnym etapie nie uruchomiono pełnego strojenia, właściwego benchmarku ani
-końcowej analizy. Nie utworzono też dokumentu DOCX pracy inżynierskiej.
+Właściwa praca powstanie później w LaTeX-u. Źródłem będą pliki `.tex`,
+bibliografia znajdzie się w `.bib`, wykresy i diagramy będą dołączane jako
+grafiki, a rezultatem będzie również skompilowany PDF. Katalog `thesis/`
+zostanie utworzony dopiero po zakończeniu kodu, benchmarku i analizy, zgodnie z
+oficjalnym szablonem lub wymaganiami uczelni. Obecny DOCX pozostaje metryczką
+tematu i materiałem źródłowym, a nie szablonem pracy.
