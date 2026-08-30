@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 import drone_fleet_sim.cli as cli
+import drone_fleet_sim.reproducibility as reproducibility_module
 import drone_fleet_sim.tuning as tuning_module
 from drone_fleet_sim.algorithms import GeneticAlgorithmConfig
 from drone_fleet_sim.generation import generate_benchmark
@@ -15,6 +16,7 @@ from drone_fleet_sim.objective import ObjectiveConfig
 from drone_fleet_sim.progress import ProgressUpdate
 from drone_fleet_sim.reproducibility import (
     GitStateError,
+    GitState,
     environment_snapshot,
     git_state,
     require_clean_tracked_git,
@@ -27,6 +29,18 @@ from drone_fleet_sim.tuning import (
     validate_tuning_results,
 )
 from test_generation import tiny_protocol
+
+
+TEST_GIT_SHA = "a" * 40
+
+
+@pytest.fixture(autouse=True)
+def stable_test_commit(monkeypatch):
+    monkeypatch.setattr(
+        tuning_module,
+        "git_commit_exists",
+        lambda sha: sha == TEST_GIT_SHA,
+    )
 
 
 def _mini_setup(tmp_path):
@@ -71,6 +85,7 @@ def _write_rows(path, rows):
 def _mark_snapshot_clean(output):
     snapshot_path = output / "tuning_snapshot.json"
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    snapshot["environment"]["git_sha"] = TEST_GIT_SHA
     snapshot["environment"]["git_tracked_dirty"] = False
     snapshot_path.write_text(
         json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n",
@@ -306,6 +321,21 @@ def test_historical_validation_ignores_current_platform_but_resume_does_not(
         run_tuning(scenarios, output, protocol, config, ObjectiveConfig())
 
 
+def test_historical_validation_succeeds_without_git_repository(
+    tmp_path, monkeypatch
+) -> None:
+    protocol, scenarios, output, config = _mini_setup(tmp_path)
+    run_tuning(scenarios, output, protocol, config, ObjectiveConfig())
+    _mark_snapshot_clean(output)
+    monkeypatch.setattr(tuning_module, "git_commit_exists", lambda _sha: None)
+
+    result = validate_tuning_results(
+        output, scenarios, protocol, config, ObjectiveConfig()
+    )
+
+    assert result.actual_rows == result.expected_rows == 8
+
+
 def test_modified_selected_config_is_rejected(tmp_path) -> None:
     protocol, scenarios, output, config = _mini_setup(tmp_path)
     run_tuning(scenarios, output, protocol, config, ObjectiveConfig())
@@ -370,6 +400,7 @@ def test_git_state_ignores_untracked_and_cli_blocks_tracked_changes(
     )
     (repository / "untracked.txt").write_text("wynik\n", encoding="utf-8")
     assert git_state(repository).tracked_dirty is False
+    assert require_clean_tracked_git(repository).tracked_dirty is False
 
     tracked.write_text("wersja 2\n", encoding="utf-8")
     assert git_state(repository).tracked_dirty is True
@@ -395,6 +426,46 @@ def test_git_unavailable_is_recorded_without_failure(tmp_path) -> None:
     assert state.tracked_dirty is None
     assert environment["git_sha"] is None
     assert environment["git_tracked_dirty"] is None
+
+
+def test_long_experiment_requires_git_repository_and_valid_head(tmp_path) -> None:
+    with pytest.raises(GitStateError, match="prawidłowy HEAD"):
+        require_clean_tracked_git(tmp_path)
+
+    repository = tmp_path / "empty_repository"
+    repository.mkdir()
+    subprocess.run(["git", "init"], cwd=repository, check=True, capture_output=True)
+    with pytest.raises(GitStateError, match="prawidłowy HEAD"):
+        require_clean_tracked_git(repository)
+
+
+def test_long_experiment_rejects_empty_sha(monkeypatch) -> None:
+    monkeypatch.setattr(
+        reproducibility_module,
+        "git_state",
+        lambda _root=None: GitState(True, "", False),
+    )
+
+    with pytest.raises(GitStateError, match="prawidłowy HEAD"):
+        reproducibility_module.require_clean_tracked_git()
+
+
+def test_cli_long_commands_fail_before_creating_output_without_git(
+    tmp_path, monkeypatch
+) -> None:
+    output = tmp_path / "results"
+    monkeypatch.setattr(
+        cli,
+        "require_clean_tracked_git",
+        lambda: require_clean_tracked_git(tmp_path),
+    )
+
+    with pytest.raises(GitStateError, match="prawidłowy HEAD"):
+        cli._tune(SimpleNamespace(output=output))
+    with pytest.raises(GitStateError, match="prawidłowy HEAD"):
+        cli._benchmark(SimpleNamespace(split="test", output=output))
+
+    assert not output.exists()
 
 
 def test_cli_keyboard_interrupt_returns_130(monkeypatch, capsys) -> None:

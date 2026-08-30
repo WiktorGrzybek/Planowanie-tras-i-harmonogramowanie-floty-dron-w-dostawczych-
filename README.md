@@ -2,7 +2,7 @@
 
 Projekt pracy inżynierskiej Wiktora Grzybowskiego: symulacyjne porównanie
 algorytmu nearest neighbor i prostego algorytmu genetycznego w statycznym,
-deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.6.0`.
+deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.6.1`.
 
 ## Zakres projektu
 
@@ -140,6 +140,8 @@ Na początku polecenie wypisuje liczbę istniejących i oczekiwanych wierszy ora
 tryb nowego uruchomienia albo resume. Po każdym zakończonym uruchomieniu
 pojawia się jeden wiersz postępu z procentem, scenariuszem, celem, kandydatem,
 powtórzeniem, czasem i ETA. Nie jest drukowany postęp pojedynczych pokoleń.
+Początkowe ETA może być niestabilne, dopóki nie zakończy się kilka uruchomień
+GA i nie powstanie reprezentatywna średnia czasu.
 
 Po `Ctrl+C` wszystkie ukończone wiersze pozostają zapisane. Niedokończone
 uruchomienie zostanie wykonane od początku po ponownym wywołaniu identycznej
@@ -166,8 +168,23 @@ i porównuje wszystkie zamrożone artefakty oraz ich SHA-256.
 
 Końcowy benchmark jest przygotowany, ale nie został jeszcze uruchomiony.
 Przewidywany czas na tym komputerze to około 64 godziny. CLI wymaga czystego
-repozytorium, obu celów, dokładnie 30 powtórzeń i zwalidowanego
+repozytorium z prawidłowym `HEAD`, obu celów, dokładnie 30 powtórzeń i zwalidowanego
 `selected_ga_config.json`; domyślnej konfiguracji GA nie można przypadkowo użyć.
+
+### Checklista przed każdą sesją benchmarku
+
+- aktywuj właściwe `.venv`,
+- sprawdź czyste repozytorium Git i prawidłowy `HEAD`,
+- podłącz zasilacz,
+- wyłącz usypianie i hibernację na czas sesji,
+- nie edytuj śledzonych plików podczas uruchomienia,
+- pozostaw benchmark sekwencyjny — bez równoległości,
+- używaj zalecanych partii po 200 nowych rekordów,
+- wznawiaj zawsze tę samą komendą i tym samym katalogiem wyników,
+- nie zmieniaj wersji Pythona ani zależności pomiędzy sesjami,
+- po każdej partii skopiuj `raw_results.csv` i `run_snapshot.json` w bezpieczne
+  miejsce bez modyfikowania plików oryginalnych.
+
 Uruchomienie ciągłe w CMD:
 
 ```bat
@@ -192,6 +209,11 @@ python run_demo.py benchmark data/generated --split test ^
 Po `Ctrl+C` lub końcu partii identyczna komenda wznawia pracę od pierwszego
 brakującego pełnego wiersza. Częściowy katalog zawiera tylko
 `raw_results.csv` i `run_snapshot.json`; raport końcowy nie powstaje.
+Nagłówek i każdy kompletny rekord CSV są utrwalane przez `flush()` i
+`os.fsync()` przed oznaczeniem rekordu jako ukończonego. Operacje zapisu nie
+wchodzą do `runtime_sec`, który nadal mierzy wyłącznie wykonanie algorytmu.
+Początkowe ETA benchmarku może się wyraźnie zmieniać do czasu zakończenia kilku
+uruchomień GA.
 
 Domyślny protokół daje 60 scenariuszy × 2 cele × (1 NN + 30 GA), czyli 3720
 wierszy. Po zakończeniu kompletność należy potwierdzić:
@@ -223,6 +245,8 @@ przed sparowaniem z pojedynczym wynikiem NN.
 ## Wznawianie i odtwarzalność
 
 Polecenia `tune` i `benchmark` domyślnie wznawiają zgodny katalog wynikowy.
+Oba długie polecenia odmawiają startu także wtedy, gdy Git lub prawidłowy
+`HEAD` są niedostępne; błąd następuje przed utworzeniem plików wynikowych.
 Snapshot wiąże wyniki z pełnym protokołem i konfiguracją, hashem manifestu,
 hashami scenariuszy, wersją generatora, commitem Git, Pythonem, platformą oraz
 wersjami projektu, NumPy i SciPy. Zapisuje też `git_tracked_dirty`, obejmujące

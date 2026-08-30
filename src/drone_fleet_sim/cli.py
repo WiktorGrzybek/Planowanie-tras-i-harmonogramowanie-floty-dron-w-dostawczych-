@@ -511,6 +511,7 @@ def main() -> int:
         TuningValidationError,
         GitStateError,
         ResultValidationError,
+        ValueError,
     ) as error:
         print(f"BŁĄD: {error}", file=sys.stderr)
         return 1

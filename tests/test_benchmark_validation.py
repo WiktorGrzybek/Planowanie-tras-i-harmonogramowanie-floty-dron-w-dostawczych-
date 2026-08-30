@@ -51,7 +51,7 @@ def _configs():
     }
 
 
-def _setup(tmp_path, *, max_new_rows=None):
+def _setup(tmp_path, *, max_new_rows=None, progress_callback=None):
     protocol = tiny_protocol()
     scenarios = tmp_path / "scenarios"
     output = tmp_path / "benchmark"
@@ -78,6 +78,7 @@ def _setup(tmp_path, *, max_new_rows=None):
         split="test",
         selected_config_path=selected_path,
         max_new_rows=max_new_rows,
+        progress_callback=progress_callback,
     )
     return protocol, scenarios, output, configs, selected_path, summary
 
@@ -200,6 +201,101 @@ def test_max_new_rows_stops_on_row_boundary_and_can_finish(tmp_path) -> None:
     assert (output / "benchmark_validation.json").is_file()
 
 
+def test_each_header_and_completed_row_is_durably_flushed(
+    tmp_path, monkeypatch
+) -> None:
+    events = []
+    monkeypatch.setattr(
+        experiments_module.os,
+        "fsync",
+        lambda _descriptor: events.append("fsync"),
+    )
+
+    state = _setup(
+        tmp_path,
+        max_new_rows=2,
+        progress_callback=lambda update: events.append(update.phase),
+    )
+
+    assert state[-1].new_rows == 2
+    assert events == ["start", "fsync", "fsync", "completed", "fsync", "completed"]
+
+
+def test_durable_flush_is_outside_algorithm_runtime(tmp_path, monkeypatch) -> None:
+    timestamps = iter((10.0, 12.5))
+    monkeypatch.setattr(experiments_module, "perf_counter", lambda: next(timestamps))
+    monkeypatch.setattr(experiments_module.os, "fsync", lambda _descriptor: None)
+
+    state = _setup(tmp_path, max_new_rows=1)
+
+    assert float(_read_rows(state)[0]["runtime_sec"]) == pytest.approx(2.5)
+
+
+def test_batched_run_preserves_continuous_order_and_seeds(tmp_path) -> None:
+    protocol = tiny_protocol()
+    scenarios = tmp_path / "scenarios"
+    generate_benchmark(protocol, scenarios)
+    configs = _configs()
+    selected_path = tmp_path / "selected_ga_config.json"
+    selected_path.write_text(
+        json.dumps(
+            {metric: asdict(config) for metric, config in configs.items()},
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    continuous = run_benchmark(
+        scenarios,
+        tmp_path / "continuous",
+        protocol,
+        base_objective=ObjectiveConfig(),
+        configs_by_objective=configs,
+        split="test",
+        selected_config_path=selected_path,
+    )
+    run_benchmark(
+        scenarios,
+        tmp_path / "batched",
+        protocol,
+        base_objective=ObjectiveConfig(),
+        configs_by_objective=configs,
+        split="test",
+        selected_config_path=selected_path,
+        max_new_rows=7,
+    )
+    batched = run_benchmark(
+        scenarios,
+        tmp_path / "batched",
+        protocol,
+        base_objective=ObjectiveConfig(),
+        configs_by_objective=configs,
+        split="test",
+        selected_config_path=selected_path,
+    )
+
+    def scientific_order(path):
+        with path.open("r", encoding="utf-8", newline="") as handle:
+            return [
+                (
+                    row["scenario"],
+                    row["objective_metric"],
+                    row["algorithm"],
+                    row["repetition"],
+                    row["algorithm_seed"],
+                )
+                for row in csv.DictReader(handle)
+            ]
+
+    assert scientific_order(continuous.output_csv) == scientific_order(
+        batched.output_csv
+    )
+
+
 def test_duplicate_is_rejected_by_validator_and_resume(tmp_path) -> None:
     state = _setup(tmp_path)
     rows = _read_rows(state)
@@ -218,6 +314,25 @@ def test_duplicate_is_rejected_by_validator_and_resume(tmp_path) -> None:
             split="test",
             selected_config_path=state[4],
         )
+
+
+def test_corrupted_snapshot_stops_resume_without_repair(tmp_path) -> None:
+    state = _setup(tmp_path, max_new_rows=3)
+    snapshot_path = state[2] / "run_snapshot.json"
+    snapshot_path.write_text("{uszkodzony", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="niepoprawny run_snapshot"):
+        run_benchmark(
+            state[1],
+            state[2],
+            state[0],
+            base_objective=ObjectiveConfig(),
+            configs_by_objective=state[3],
+            split="test",
+            selected_config_path=state[4],
+        )
+
+    assert len(_read_rows(state)) == 3
 
 
 def test_foreign_scenario_is_rejected(tmp_path) -> None:

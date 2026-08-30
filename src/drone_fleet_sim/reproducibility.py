@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import platform
+import re
 import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -32,7 +33,7 @@ def git_state(repository_root: str | Path | None = None) -> GitState:
     )
     try:
         result = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
+            ["git", "rev-parse", "--verify", "HEAD^{commit}"],
             cwd=project_root,
             check=True,
             capture_output=True,
@@ -44,6 +45,8 @@ def git_state(repository_root: str | Path | None = None) -> GitState:
     if result.returncode != 0:
         return GitState(False, None, None)
     sha = result.stdout.strip() or None
+    if sha is None or re.fullmatch(r"[0-9a-fA-F]{40,64}", sha) is None:
+        return GitState(False, None, None)
     try:
         dirty_result = subprocess.run(
             ["git", "diff", "--quiet", "HEAD", "--"],
@@ -67,7 +70,12 @@ def require_clean_tracked_git(
     repository_root: str | Path | None = None,
 ) -> GitState:
     state = git_state(repository_root)
-    if state.available and state.tracked_dirty:
+    if not state.available or not state.sha:
+        raise GitStateError(
+            "Git lub prawidłowy HEAD jest niedostępny. Długi eksperyment "
+            "uruchom wyłącznie z zatwierdzonego commita w repozytorium Git."
+        )
+    if state.tracked_dirty is not False:
         raise GitStateError(
             "Śledzone pliki Git są zmienione względem HEAD. Najpierw zatwierdź "
             "kod, a dopiero potem uruchom długi eksperyment."

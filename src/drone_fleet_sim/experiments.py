@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 from dataclasses import asdict, dataclass, replace
 from math import isfinite
 from pathlib import Path
@@ -66,6 +67,11 @@ class BenchmarkRunSummary:
     existing_rows: int
     new_rows: int
     limit_reached: bool = False
+
+
+def _durable_flush(handle) -> None:
+    handle.flush()
+    os.fsync(handle.fileno())
 
 
 def _stable_instance_seed(name: str) -> int:
@@ -277,7 +283,17 @@ def run_benchmark(
         scenario_paths=scenario_paths,
     )
     if snapshot_path.exists() and resume:
-        previous = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        try:
+            previous = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(
+                f"{snapshot_path}: niepoprawny run_snapshot.json; "
+                "wznowienie jest zabronione."
+            ) from error
+        if not isinstance(previous, dict):
+            raise ValueError(
+                f"{snapshot_path}: run_snapshot.json musi zawierać obiekt."
+            )
         if comparable_snapshot(previous) != comparable_snapshot(snapshot):
             raise ValueError(
                 "Snapshot danych, konfiguracji lub środowiska uległ zmianie; "
@@ -340,7 +356,7 @@ def run_benchmark(
         )
         if needs_header:
             writer.writeheader()
-            handle.flush()
+            _durable_flush(handle)
 
         stop_requested = False
         for scenario_path in scenario_paths:
@@ -380,7 +396,7 @@ def run_benchmark(
                             objective=objective,
                         )
                     )
-                    handle.flush()
+                    _durable_flush(handle)
                     completed.add(nn_key)
                     new_rows += 1
                     progress.complete(
@@ -430,7 +446,7 @@ def run_benchmark(
                             objective=objective,
                         )
                     )
-                    handle.flush()
+                    _durable_flush(handle)
                     completed.add(ga_key)
                     new_rows += 1
                     progress.complete(

@@ -54,6 +54,9 @@ Split `test` nie został użyty do żadnej decyzji strojenia. Wyniki opisuje
 
 - ścisła walidacja częściowych i kompletnych wyników jest gotowa,
 - benchmark może działać sekwencyjnie w partiach z bezpiecznym resume,
+- trwały checkpoint CSV używa `flush + fsync` po każdym kompletnym rekordzie,
+- długie polecenia wymagają repozytorium Git z prawidłowym, czystym `HEAD`,
+- testy są niezależne od obecności `.git` w archiwum źródłowym,
 - właściwy benchmark na 60 scenariuszach splitu `test` nie został uruchomiony,
 - 30 niezależnych uruchomień GA na scenariusz i cel,
 - 3720 wierszy wyników,
@@ -61,6 +64,8 @@ Split `test` nie został użyty do żadnej decyzji strojenia. Wyniki opisuje
 
 Szacowany czas obliczeń wynosi około 64 godzin. Analiza końcowa pozostaje
 zablokowana do uzyskania i walidacji kompletu 3720/3720.
+Zalecany tryb operacyjny to kolejne partie po 200 nowych rekordów, bez zmiany
+Pythona, zależności, komendy lub śledzonych plików pomiędzy sesjami.
 
 ## ETAP 7 — CODE FREEZE
 

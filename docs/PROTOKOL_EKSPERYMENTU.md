@@ -69,12 +69,19 @@ Dla każdego z 60 scenariuszy i obu celów NN jest wykonywany raz, a GA 30 razy 
 niezależnymi, zapisanymi seedami. Powstaje 120 wierszy NN i 3600 wierszy GA,
 łącznie 3720.
 
-CLI finalnego benchmarku wymaga obu celów, 30 powtórzeń, czystych śledzonych
-plików i zwalidowanego `selected_ga_config.json`. Może zapisywać wynik
+CLI finalnego benchmarku wymaga obu celów, 30 powtórzeń, repozytorium Git z
+prawidłowym i czystym `HEAD` oraz zwalidowanego `selected_ga_config.json`.
+Brak Git lub HEAD zatrzymuje polecenie przed utworzeniem wyników. Benchmark
+może zapisywać wynik
 sekwencyjnie w partiach przez `--max-new-rows`; parametr ten nie należy do
 konfiguracji naukowej i nie zmienia kolejności ani seedów. Każdy resume
 waliduje wszystkie istniejące rekordy. Dopiero pełne 3720/3720 tworzy
 `benchmark_validation.json` z hashami CSV, snapshotu i konfiguracji.
+
+Po nagłówku i każdym kompletnym rekordzie runner wykonuje zapis, `flush()` i
+`os.fsync()`, a dopiero potem aktualizuje checkpoint i postęp. Trwały zapis
+nie jest wliczany do `runtime_sec`. Uszkodzony rekord lub snapshot nie jest
+automatycznie obcinany ani naprawiany — resume odmawia kontynuowania.
 
 Snapshot zapisuje SHA-256 manifestu i wszystkich użytych scenariuszy, commit
 Git, wersję Pythona, platformę, wersję projektu, NumPy i SciPy, pełny protokół,

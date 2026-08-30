@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 .pytest_cache/
+.codex-work/
 *.py[cod]
 *.rar
 *.zip

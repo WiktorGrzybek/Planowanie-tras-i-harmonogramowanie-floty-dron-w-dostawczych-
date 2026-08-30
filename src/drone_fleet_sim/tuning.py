@@ -791,11 +791,19 @@ def validate_tuning_results(
     ):
         if not path.is_file():
             raise TuningValidationError(f"{path}: brak końcowego artefaktu.")
-    if json.loads(summary_path.read_text(encoding="utf-8")) != summary:
+    try:
+        stored_summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        stored_selected = json.loads(selected_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise TuningValidationError(
+            "Nie można odczytać tuning_summary.json lub "
+            "selected_ga_config.json."
+        ) from error
+    if stored_summary != summary:
         raise TuningValidationError(
             "tuning_summary.json nie zgadza się z surowymi wynikami."
         )
-    if json.loads(selected_path.read_text(encoding="utf-8")) != selected:
+    if stored_selected != selected:
         raise TuningValidationError(
             "selected_ga_config.json nie zgadza się z surowymi wynikami."
         )
