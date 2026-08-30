@@ -75,6 +75,28 @@ def require_clean_tracked_git(
     return state
 
 
+def git_commit_exists(
+    sha: str,
+    repository_root: str | Path | None = None,
+) -> bool | None:
+    state = git_state(repository_root)
+    if not state.available:
+        return None
+    project_root = (
+        Path(repository_root).resolve()
+        if repository_root is not None
+        else Path(__file__).resolve().parents[2]
+    )
+    result = subprocess.run(
+        ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
+        cwd=project_root,
+        check=False,
+        capture_output=True,
+        timeout=5,
+    )
+    return result.returncode == 0
+
+
 def project_version() -> str:
     from . import __version__
 

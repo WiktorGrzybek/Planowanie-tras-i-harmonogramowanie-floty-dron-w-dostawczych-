@@ -2,10 +2,10 @@
 
 ## Zasada nadrzędna
 
-Split `tuning` służy wyłącznie do wyboru parametrów GA. Split `test` wolno
-wykorzystać dopiero po ponownym audycie i zamrożeniu konfiguracji osobno dla
-`total_distance` i `makespan`. Kod strojenia waliduje ścieżki i nie odczytuje
-scenariuszy testowych.
+Split `tuning` służy wyłącznie do wyboru parametrów GA. Strojenie 1440/1440
+zostało ukończone i zamrożone: `candidate_03` dla `total_distance` oraz
+`candidate_05` dla `makespan`. Split `test` nie został wykorzystany w tym
+wyborze. Kod strojenia waliduje ścieżki i nie odczytuje scenariuszy testowych.
 
 ## Benchmark i integralność
 
@@ -59,12 +59,22 @@ każdym uruchomieniu, a przerwanie zachowuje ukończone wiersze. Resume najpierw
 waliduje każdy istniejący rekord i odrzuca duplikaty, obce konfiguracje, seedy
 oraz odwołania do splitu `test`. Konfiguracje i wykresy strojenia są tworzone
 dopiero po ścisłym potwierdzeniu kompletności przez `validate-tuning`.
+Historyczny audyt sprawdza source commit, manifest, 24 hashe scenariuszy,
+surowe wyniki, ponownie wyliczony ranking i wszystkie artefakty, lecz nie
+wymaga identycznego bieżącego HEAD, systemu ani ścieżki bezwzględnej.
 
 ## Benchmark testowy i odtwarzalność
 
 Dla każdego z 60 scenariuszy i obu celów NN jest wykonywany raz, a GA 30 razy z
 niezależnymi, zapisanymi seedami. Powstaje 120 wierszy NN i 3600 wierszy GA,
 łącznie 3720.
+
+CLI finalnego benchmarku wymaga obu celów, 30 powtórzeń, czystych śledzonych
+plików i zwalidowanego `selected_ga_config.json`. Może zapisywać wynik
+sekwencyjnie w partiach przez `--max-new-rows`; parametr ten nie należy do
+konfiguracji naukowej i nie zmienia kolejności ani seedów. Każdy resume
+waliduje wszystkie istniejące rekordy. Dopiero pełne 3720/3720 tworzy
+`benchmark_validation.json` z hashami CSV, snapshotu i konfiguracji.
 
 Snapshot zapisuje SHA-256 manifestu i wszystkich użytych scenariuszy, commit
 Git, wersję Pythona, platformę, wersję projektu, NumPy i SciPy, pełny protokół,
@@ -76,7 +86,8 @@ są traktowane jako zmiana kodu.
 
 ## Analiza statystyczna
 
-Analiza końcowa wymaga dla każdego scenariusza i celu dokładnie jednego wyniku
+CLI analizy końcowej wymaga najpierw kompletnego `benchmark_validation.json`
+zgodnego z SHA-256 surowego CSV. Analiza wymaga dla każdego scenariusza i celu dokładnie jednego wyniku
 NN, 30 wyników GA, pełnego zestawu seedów i jednej zgodnej konfiguracji GA.
 Niepełne dane są odrzucane. `--allow-incomplete` dopuszcza wyłącznie jawnie
 diagnostyczny raport i nie ukrywa uruchomień niewykonalnych.

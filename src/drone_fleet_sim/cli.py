@@ -8,6 +8,11 @@ from pathlib import Path
 
 from .algorithms import GeneticAlgorithmConfig, solve_genetic, solve_nearest_neighbor
 from .analysis import AnalysisValidationError, analyze_results
+from .benchmark_validation import (
+    ResultValidationError,
+    require_complete_validation_for_analysis,
+    validate_benchmark_results,
+)
 from .configuration import load_application_config, load_experiment_protocol
 from .database import ScenarioRepository
 from .experiments import run_benchmark
@@ -122,6 +127,23 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Nie wznawiaj istniejącego pliku (wymaga pustego katalogu wyników).",
     )
+    benchmark.add_argument(
+        "--max-new-rows",
+        type=int,
+        help="Zakończ sesję po zapisaniu N nowych pełnych wierszy.",
+    )
+
+    validate_results = subparsers.add_parser(
+        "validate-results",
+        help="Sprawdź kompletność i integralność benchmarku testowego.",
+    )
+    validate_results.add_argument("output_directory", type=Path)
+    validate_results.add_argument(
+        "--scenarios", type=Path, default=Path("data/generated")
+    )
+    validate_results.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
+    validate_results.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    validate_results.add_argument("--tuned-config", type=Path, required=True)
 
     analyze = subparsers.add_parser(
         "analyze",
@@ -247,6 +269,29 @@ def _benchmark(args: argparse.Namespace) -> int:
         require_clean_tracked_git()
     app_config = load_application_config(args.config)
     protocol = load_experiment_protocol(args.protocol)
+    if args.split == "test":
+        if args.tuned_config is None:
+            raise ResultValidationError(
+                "Finalny benchmark split=test wymaga --tuned-config."
+            )
+        if args.objective != "both":
+            raise ResultValidationError(
+                "Finalny benchmark split=test wymaga obu celów."
+            )
+        if (
+            args.repetitions is not None
+            and args.repetitions != protocol.ga_repetitions
+        ):
+            raise ResultValidationError(
+                f"Finalny benchmark wymaga {protocol.ga_repetitions} powtórzeń."
+            )
+        validate_tuning_results(
+            args.tuned_config.parent,
+            args.scenario_directory,
+            protocol,
+            app_config.genetic_algorithm,
+            app_config.objective,
+        )
     objectives = (
         protocol.objectives if args.objective == "both" else (args.objective,)
     )
@@ -270,11 +315,51 @@ def _benchmark(args: argparse.Namespace) -> int:
         objectives=objectives,
         resume=not args.no_resume,
         progress_callback=_print_progress,
+        max_new_rows=args.max_new_rows,
+        selected_config_path=args.tuned_config,
     )
+    if summary.limit_reached:
+        print(
+            f"Partia zakończona: {summary.new_rows} nowych, "
+            f"{summary.existing_rows + summary.new_rows}/{summary.expected_rows}. "
+            "Uruchom identyczne polecenie, aby kontynuować",
+            flush=True,
+        )
     print(
         f"Scenariusze: {summary.scenario_count}, oczekiwane wiersze: "
         f"{summary.expected_rows}, dopisane: {summary.new_rows}, "
         f"wyniki: {summary.output_csv}"
+    )
+    return 0
+
+
+def _validate_results(args: argparse.Namespace) -> int:
+    app_config = load_application_config(args.config)
+    protocol = load_experiment_protocol(args.protocol)
+    validate_tuning_results(
+        args.tuned_config.parent,
+        args.scenarios,
+        protocol,
+        app_config.genetic_algorithm,
+        app_config.objective,
+    )
+    raw_configs = json.loads(args.tuned_config.read_text(encoding="utf-8"))
+    configs = {
+        metric: GeneticAlgorithmConfig(**raw_configs[metric])
+        for metric in protocol.objectives
+    }
+    result = validate_benchmark_results(
+        args.output_directory,
+        args.scenarios,
+        protocol,
+        configs,
+        app_config.objective,
+        selected_config_path=args.tuned_config,
+        require_complete=True,
+    )
+    print(
+        f"Benchmark kompletny: {result.actual_rows}/{result.expected_rows}. "
+        f"Raport: {result.report_path}"
     )
     return 0
 
@@ -354,6 +439,8 @@ def _print_progress(update: ProgressUpdate) -> None:
 
 
 def _analyze(args: argparse.Namespace) -> int:
+    if not args.allow_incomplete:
+        require_complete_validation_for_analysis(args.raw_results)
     summary = analyze_results(
         args.raw_results,
         args.output,
@@ -403,6 +490,8 @@ def main() -> int:
             return _validate_tuning(args)
         if args.command == "benchmark":
             return _benchmark(args)
+        if args.command == "validate-results":
+            return _validate_results(args)
         if args.command == "analyze":
             return _analyze(args)
         if args.command == "preflight":
@@ -421,6 +510,7 @@ def main() -> int:
         AnalysisValidationError,
         TuningValidationError,
         GitStateError,
+        ResultValidationError,
     ) as error:
         print(f"BŁĄD: {error}", file=sys.stderr)
         return 1

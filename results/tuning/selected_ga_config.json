@@ -1,0 +1,24 @@
+{
+  "makespan": {
+    "population_size": 100,
+    "generations": 120,
+    "crossover_rate": 0.9,
+    "mutation_rate": 0.15,
+    "tournament_size": 3,
+    "elite_size": 4,
+    "stagnation_generations": 45,
+    "seed": 42,
+    "initialization": "random"
+  },
+  "total_distance": {
+    "population_size": 80,
+    "generations": 150,
+    "crossover_rate": 0.9,
+    "mutation_rate": 0.15,
+    "tournament_size": 3,
+    "elite_size": 4,
+    "stagnation_generations": 45,
+    "seed": 42,
+    "initialization": "random"
+  }
+}

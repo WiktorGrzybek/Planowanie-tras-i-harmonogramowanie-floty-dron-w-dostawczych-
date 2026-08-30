@@ -2,7 +2,7 @@
 
 Projekt pracy inżynierskiej Wiktora Grzybowskiego: symulacyjne porównanie
 algorytmu nearest neighbor i prostego algorytmu genetycznego w statycznym,
-deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.5.0`.
+deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.6.0`.
 
 ## Zakres projektu
 
@@ -102,10 +102,17 @@ Preflight używa jednej instancji `n=10`, obu celów, NN i dwóch krótkich
 uruchomień GA; sprawdza zapis, resume oraz diagnostyczną analizę z tabelami i
 wykresami. Nie modyfikuje `data/generated` ani `results/baseline`.
 
-Pełne strojenie korzysta wyłącznie ze splitu `tuning` i obejmuje 1440
-uruchomień GA. Może trwać wiele godzin. Przed startem repozytorium musi być
-czyste — polecenie odmówi pracy, gdy śledzone lub staged pliki różnią się od
-`HEAD`. Nie należy edytować śledzonych plików podczas eksperymentu.
+Pełne strojenie zostało ukończone i zamrożone: 1440/1440 uruchomień GA
+wyłącznie na splicie `tuning`, bez użycia splitu `test`. Dla `makespan`
+wybrano `candidate_05`, a dla `total_distance` — `candidate_03`. Szczegółowe
+wyniki i regułę wyboru opisuje dokument
+[WYNIKI_STROJENIA](docs/WYNIKI_STROJENIA.md).
+
+Poniższa komenda służy do odtworzenia strojenia w nowym katalogu; nie należy
+uruchamiać jej ponownie w zamrożonym `results/tuning`. Długi proces może trwać
+wiele godzin. Przed startem repozytorium musi być czyste — polecenie odmówi
+pracy, gdy śledzone lub staged pliki różnią się od `HEAD`. Nie należy edytować
+śledzonych plików podczas eksperymentu.
 
 PowerShell:
 
@@ -147,32 +154,68 @@ python run_demo.py validate-tuning results/tuning ^
   --protocol config/experiment.json
 ```
 
-Poprawny wynik kończy się komunikatem
+Audyt jest historyczny: sprawdza source commit i hashe, ale nie wymaga tego
+samego aktualnego `HEAD`, systemu operacyjnego ani bezwzględnej ścieżki
+manifestu. Resume niedokończonego strojenia pozostaje ścisłe i wymaga
+identycznego środowiska oraz commita. Poprawny wynik kończy się komunikatem
 `Strojenie kompletne: 1440/1440` i tworzy deterministyczny
 `tuning_validation.json`. Walidator sprawdza schemat, wszystkie kombinacje,
 seedy, konfiguracje, budżety, duplikaty, wartości liczbowe, snapshot, manifest,
-commit i brak ścieżek splitu `test`.
+commit i brak ścieżek splitu `test`. Ponownie wylicza także ranking kandydatów
+i porównuje wszystkie zamrożone artefakty oraz ich SHA-256.
 
-Po osobnym wyborze i zamrożeniu konfiguracji dla obu celów końcowy benchmark
-uruchamia się poleceniem:
+Końcowy benchmark jest przygotowany, ale nie został jeszcze uruchomiony.
+Przewidywany czas na tym komputerze to około 64 godziny. CLI wymaga czystego
+repozytorium, obu celów, dokładnie 30 powtórzeń i zwalidowanego
+`selected_ga_config.json`; domyślnej konfiguracji GA nie można przypadkowo użyć.
+Uruchomienie ciągłe w CMD:
 
-```powershell
-python run_demo.py benchmark data/generated --split test `
-  --protocol config/experiment.json `
-  --tuned-config results/tuning/selected_ga_config.json `
+```bat
+python run_demo.py benchmark data/generated --split test ^
+  --protocol config/experiment.json ^
+  --tuned-config results/tuning/selected_ga_config.json ^
   --output results/benchmark_test
 ```
 
+Benchmark można bezpiecznie dzielić na sesje, ograniczając wyłącznie liczbę
+nowych, w pełni zapisanych wierszy. W kolejnej sesji można podać inną wartość:
+
+```bat
+python run_demo.py benchmark data/generated --split test ^
+  --protocol config/experiment.json ^
+  --tuned-config results/tuning/selected_ga_config.json ^
+  --output results/benchmark_test ^
+  --max-new-rows 200
+```
+
+`--max-new-rows` nie zmienia kolejności, seedów, snapshotu ani wyników.
+Po `Ctrl+C` lub końcu partii identyczna komenda wznawia pracę od pierwszego
+brakującego pełnego wiersza. Częściowy katalog zawiera tylko
+`raw_results.csv` i `run_snapshot.json`; raport końcowy nie powstaje.
+
 Domyślny protokół daje 60 scenariuszy × 2 cele × (1 NN + 30 GA), czyli 3720
-wierszy. Końcowa analiza:
+wierszy. Po zakończeniu kompletność należy potwierdzić:
+
+```bat
+python run_demo.py validate-results results/benchmark_test ^
+  --scenarios data/generated ^
+  --protocol config/experiment.json ^
+  --tuned-config results/tuning/selected_ga_config.json
+```
+
+Walidator kontroluje wszystkie klucze, seedy, konfiguracje, metadane,
+metryki, liczniki GA, snapshot i hashe. Dopiero kompletne 3720/3720 tworzy
+deterministyczny `benchmark_validation.json`. Końcowa analiza:
 
 ```powershell
 python run_demo.py analyze results/benchmark_test/raw_results.csv `
   --output results/benchmark_test/analysis
 ```
 
-Analiza domyślnie odmawia uznania za końcowe danych bez dokładnie jednego NN i
-30 zgodnych uruchomień GA na każdy scenariusz i cel. Flaga
+CLI analizy domyślnie wymaga zgodnego `benchmark_validation.json`, jego statusu
+`complete`, liczności 3720/3720 oraz zgodnego SHA-256 `raw_results.csv`.
+Niezależnie analiza kontroluje dokładnie jeden NN i 30 zgodnych uruchomień GA
+na każdy scenariusz i cel. Flaga
 `--allow-incomplete` służy wyłącznie diagnostyce; raporty i wykresy są wtedy
 jednoznacznie oznaczone jako niekońcowe. Mediana 30 wyników GA jest liczona
 przed sparowaniem z pojedynczym wynikiem NN.
@@ -195,8 +238,8 @@ Najważniejsze katalogi mają odrębne znaczenie:
 - `results/baseline` — historyczny punkt kontrolny, nie wynik końcowy,
 - `results/demo_distance` i `results/demo_makespan` — demonstracje,
 - `results/preflight` — wyłącznie diagnostyka przed eksperymentem,
-- `results/tuning` — surowe wyniki, snapshot, sześciu kandydatów, wykresy
-  wrażliwości i zamrożone konfiguracje,
+- `results/tuning` — zamrożone 1440/1440 wyników, snapshot, sześciu kandydatów,
+  wykresy wrażliwości, wybrane konfiguracje i raport integralności,
 - `results/benchmark_test` — przyszły właściwy benchmark na splicie `test`.
 
 Podczas pracy strojenie zapisuje `tuning_raw_results.csv` i
@@ -218,7 +261,8 @@ utworzony dopiero na tym etapie, a struktura LaTeX-a będzie dopasowana do
 oficjalnego szablonu lub wymagań uczelni. Obecny plik DOCX jest wyłącznie
 metryczką tematu i materiałem źródłowym, nie szablonem właściwej pracy.
 
-Szczegóły znajdują się w [modelu badawczym](docs/MODEL_BADAWCZY.md),
+Szczegóły znajdują się w [wynikach strojenia](docs/WYNIKI_STROJENIA.md),
+[modelu badawczym](docs/MODEL_BADAWCZY.md),
 [protokole eksperymentu](docs/PROTOKOL_EKSPERYMENTU.md),
 [stanie bieżącym](docs/STAN_BIEZACY.md) i
 [planie projektu](docs/PLAN_PROJEKTU.md).

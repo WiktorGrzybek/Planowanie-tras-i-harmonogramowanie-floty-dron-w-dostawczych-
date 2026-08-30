@@ -1,0 +1,27 @@
+{
+  "actual_rows": 1440,
+  "counts": {
+    "candidates": 6,
+    "objectives": 2,
+    "repetitions_per_combination": 5,
+    "scenarios": 24
+  },
+  "expected_rows": 1440,
+  "selected_candidate_ids": {
+    "makespan": "candidate_05",
+    "total_distance": "candidate_03"
+  },
+  "sha256": {
+    "manifest.json": "f93b7afc4a05e2bbc0b76f83c05ad144cfb9451b8363a2424e894214d0e1aa6f",
+    "selected_ga_config.json": "cfd4a5f38a08ee74c3f8b0f9b41c4c8a7da730af4e6176aac2ae2afcf643f70a",
+    "tuning_candidates.csv": "cec553626c36b0bb4e03feb1d1dcd0ce97b10ad58cab4a09ac4914da318ab422",
+    "tuning_raw_results.csv": "8bf992609c6f85410695c8c6ace4a2d691d37b21d062a5b0f1bcc2573129870e",
+    "tuning_runtime.png": "28c1484513b2b8f22bd90446436521c9d347fcc53293dc73888463a59a31be36",
+    "tuning_sensitivity.png": "b523bf78c072814066d13285ddb74135acd44c1b35a5eb0102216817ddee7c80",
+    "tuning_snapshot.json": "7008e233e54903a59fc2a4a41ae8c1a12260ee4c1483814b06c5c91b62905606",
+    "tuning_summary.json": "f9d5db8b6fbd0c01022752be96d76a3e04e6858581fac419bf38960bc95b558c"
+  },
+  "source_git_sha": "f5d811a5fc9cc4e32e192a7847c44d26db9f9d13",
+  "source_git_tracked_dirty": false,
+  "status": "complete"
+}

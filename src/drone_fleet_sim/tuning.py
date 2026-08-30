@@ -22,7 +22,11 @@ from .integrity import BenchmarkValidationReport, sha256_file, validated_scenari
 from .models import Scenario
 from .objective import ObjectiveConfig
 from .progress import ProgressCallback, ProgressTracker
-from .reproducibility import comparable_snapshot, create_snapshot
+from .reproducibility import (
+    comparable_snapshot,
+    create_snapshot,
+    git_commit_exists,
+)
 from .scenario_io import load_scenario
 
 
@@ -252,6 +256,58 @@ def _read_snapshot(
         raise TuningValidationError(
             "Snapshot strojenia nie zgadza się z manifestem, scenariuszami, "
             "protokołem, konfiguracją albo stanem Git."
+        )
+    return snapshot
+
+
+def _read_historical_snapshot(
+    snapshot_path: Path,
+    context: _TuningContext,
+) -> dict[str, Any]:
+    if not snapshot_path.is_file():
+        raise TuningValidationError(f"{snapshot_path}: brak snapshotu.")
+    try:
+        snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise TuningValidationError(f"{snapshot_path}: niepoprawny JSON.") from error
+    configuration = snapshot.get("configuration")
+    data = snapshot.get("data")
+    environment = snapshot.get("environment")
+    if not all(isinstance(value, dict) for value in (configuration, data, environment)):
+        raise TuningValidationError(f"{snapshot_path}: niepełny snapshot.")
+    if configuration != context.snapshot_configuration:
+        raise TuningValidationError(
+            f"{snapshot_path}: konfiguracja historyczna nie zgadza się z protokołem."
+        )
+    expected_hashes = {
+        path.relative_to(context.validation.root).as_posix(): sha256_file(path)
+        for path in context.scenario_paths
+    }
+    if data.get("manifest_sha256") != context.validation.manifest_sha256:
+        raise TuningValidationError(f"{snapshot_path}: błędny hash manifestu.")
+    snapshot_hashes = data.get("scenario_sha256")
+    if not isinstance(snapshot_hashes, dict) or any(
+        not str(path).startswith("tuning/") for path in snapshot_hashes
+    ):
+        raise TuningValidationError(
+            f"{snapshot_path}: odwołanie do splitu test lub ścieżka spoza "
+            "splitu tuning."
+        )
+    if snapshot_hashes != dict(sorted(expected_hashes.items())):
+        raise TuningValidationError(
+            f"{snapshot_path}: hashe scenariuszy tuningowych są niezgodne."
+        )
+    source_sha = environment.get("git_sha")
+    if not isinstance(source_sha, str) or not source_sha:
+        raise TuningValidationError(f"{snapshot_path}: brak source Git SHA.")
+    if environment.get("git_tracked_dirty") is not False:
+        raise TuningValidationError(
+            f"{snapshot_path}: source_git_tracked_dirty musi być false."
+        )
+    commit_exists = git_commit_exists(source_sha)
+    if commit_exists is False:
+        raise TuningValidationError(
+            f"{snapshot_path}: commit źródłowy {source_sha} nie istnieje."
         )
     return snapshot
 
@@ -664,6 +720,19 @@ def _validation_report(
 ) -> dict[str, Any]:
     output_csv = output_root / "tuning_raw_results.csv"
     snapshot_path = output_root / "tuning_snapshot.json"
+    artifact_names = (
+        "selected_ga_config.json",
+        "tuning_summary.json",
+        "tuning_candidates.csv",
+        "tuning_runtime.png",
+        "tuning_sensitivity.png",
+        "tuning_raw_results.csv",
+        "tuning_snapshot.json",
+    )
+    artifact_hashes = {
+        name: sha256_file(output_root / name) for name in artifact_names
+    }
+    artifact_hashes["manifest.json"] = context.validation.manifest_sha256
     return {
         "status": "complete",
         "expected_rows": context.expected_rows,
@@ -674,11 +743,7 @@ def _validation_report(
             "candidates": len({row["candidate_id"] for row in rows}),
             "repetitions_per_combination": protocol.tuning_repetitions,
         },
-        "sha256": {
-            "tuning_raw_results.csv": sha256_file(output_csv),
-            "tuning_snapshot.json": sha256_file(snapshot_path),
-            "manifest.json": context.validation.manifest_sha256,
-        },
+        "sha256": artifact_hashes,
         "source_git_sha": snapshot.get("environment", {}).get("git_sha"),
         "source_git_tracked_dirty": snapshot.get("environment", {}).get(
             "git_tracked_dirty"
@@ -706,14 +771,58 @@ def validate_tuning_results(
     )
     output_root = Path(output_directory)
     snapshot_path = output_root / "tuning_snapshot.json"
-    snapshot = _read_snapshot(snapshot_path, _current_snapshot(context))
+    snapshot = _read_historical_snapshot(snapshot_path, context)
     validated = _validate_tuning_csv(
         output_root / "tuning_raw_results.csv",
         context,
         protocol,
         require_complete=True,
     )
-    summary, _ = _select_configs(validated.rows, context.candidates)
+    summary, selected = _select_configs(validated.rows, context.candidates)
+    summary_path = output_root / "tuning_summary.json"
+    selected_path = output_root / "selected_ga_config.json"
+    candidates_path = output_root / "tuning_candidates.csv"
+    for path in (
+        summary_path,
+        selected_path,
+        candidates_path,
+        output_root / "tuning_runtime.png",
+        output_root / "tuning_sensitivity.png",
+    ):
+        if not path.is_file():
+            raise TuningValidationError(f"{path}: brak końcowego artefaktu.")
+    if json.loads(summary_path.read_text(encoding="utf-8")) != summary:
+        raise TuningValidationError(
+            "tuning_summary.json nie zgadza się z surowymi wynikami."
+        )
+    if json.loads(selected_path.read_text(encoding="utf-8")) != selected:
+        raise TuningValidationError(
+            "selected_ga_config.json nie zgadza się z surowymi wynikami."
+        )
+    expected_candidates: list[dict[str, str]] = []
+    for objective_name, raw_data in sorted(summary.items()):
+        data = dict(raw_data)
+        selected_id = str(data["selected_candidate_id"])
+        for raw_candidate in data["candidates"]:
+            candidate = dict(raw_candidate)
+            expected_candidates.append(
+                {
+                    "objective_metric": objective_name,
+                    "candidate_id": str(candidate["candidate_id"]),
+                    "selected": str(candidate["candidate_id"] == selected_id),
+                    **{
+                        key: str(value)
+                        for key, value in candidate.items()
+                        if key != "candidate_id"
+                    },
+                }
+            )
+    with candidates_path.open("r", encoding="utf-8", newline="") as handle:
+        actual_candidates = list(csv.DictReader(handle))
+    if actual_candidates != expected_candidates:
+        raise TuningValidationError(
+            "tuning_candidates.csv nie zgadza się z surowymi wynikami."
+        )
     selected_ids = {
         objective_name: str(data["selected_candidate_id"])
         for objective_name, data in summary.items()

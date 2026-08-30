@@ -68,6 +68,18 @@ def _write_rows(path, rows):
         writer.writerows(rows)
 
 
+def _mark_snapshot_clean(output):
+    snapshot_path = output / "tuning_snapshot.json"
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    snapshot["environment"]["git_tracked_dirty"] = False
+    snapshot_path.write_text(
+        json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return snapshot_path
+
+
 def test_tuning_progress_reports_new_run_and_resume(tmp_path) -> None:
     protocol, scenarios, output, config = _mini_setup(tmp_path)
     first_events = []
@@ -185,11 +197,12 @@ def test_full_mini_tuning_validates_and_report_is_deterministic(tmp_path) -> Non
     result = run_tuning(
         scenarios, output, protocol, config, ObjectiveConfig()
     )
-    before = result.validation_json.read_bytes()
+    _mark_snapshot_clean(output)
 
     first = validate_tuning_results(
         output, scenarios, protocol, config, ObjectiveConfig()
     )
+    before = result.validation_json.read_bytes()
     middle = first.validation_json.read_bytes()
     second = validate_tuning_results(
         output, scenarios, protocol, config, ObjectiveConfig()
@@ -209,6 +222,7 @@ def test_invalid_candidate_and_config_json_are_rejected(tmp_path) -> None:
     result = run_tuning(
         scenarios, output, protocol, config, ObjectiveConfig()
     )
+    _mark_snapshot_clean(output)
     original = _read_rows(result.output_csv)
 
     invalid_candidate = [dict(row) for row in original]
@@ -235,6 +249,7 @@ def test_test_split_reference_in_csv_or_snapshot_is_rejected(tmp_path) -> None:
     result = run_tuning(
         scenarios, output, protocol, config, ObjectiveConfig()
     )
+    _mark_snapshot_clean(output)
     original = _read_rows(result.output_csv)
     invalid_rows = [dict(row) for row in original]
     invalid_rows[0]["scenario"] = "test_n3_clustered_normal_r01"
@@ -256,6 +271,55 @@ def test_test_split_reference_in_csv_or_snapshot_is_rejected(tmp_path) -> None:
         newline="\n",
     )
     with pytest.raises(TuningValidationError, match="splitu test"):
+        validate_tuning_results(
+            output, scenarios, protocol, config, ObjectiveConfig()
+        )
+
+
+def test_historical_validation_ignores_current_platform_but_resume_does_not(
+    tmp_path, monkeypatch
+) -> None:
+    protocol, scenarios, output, config = _mini_setup(tmp_path)
+    run_tuning(scenarios, output, protocol, config, ObjectiveConfig())
+    snapshot_path = _mark_snapshot_clean(output)
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    snapshot["environment"]["platform"] = "historyczny-system"
+    snapshot["environment"]["python_version"] = "historyczny-python"
+    snapshot_path.write_text(
+        json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    validated = validate_tuning_results(
+        output, scenarios, protocol, config, ObjectiveConfig()
+    )
+    assert validated.actual_rows == validated.expected_rows
+
+    monkeypatch.setattr(tuning_module, "git_commit_exists", lambda _sha: None)
+    validated_outside_git = validate_tuning_results(
+        output, scenarios, protocol, config, ObjectiveConfig()
+    )
+    assert validated_outside_git.actual_rows == validated_outside_git.expected_rows
+
+    with pytest.raises(TuningValidationError, match="Snapshot|środowis"):
+        run_tuning(scenarios, output, protocol, config, ObjectiveConfig())
+
+
+def test_modified_selected_config_is_rejected(tmp_path) -> None:
+    protocol, scenarios, output, config = _mini_setup(tmp_path)
+    run_tuning(scenarios, output, protocol, config, ObjectiveConfig())
+    _mark_snapshot_clean(output)
+    selected_path = output / "selected_ga_config.json"
+    selected = json.loads(selected_path.read_text(encoding="utf-8"))
+    selected["makespan"]["mutation_rate"] = 0.99
+    selected_path.write_text(
+        json.dumps(selected, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    with pytest.raises(TuningValidationError, match="selected_ga_config"):
         validate_tuning_results(
             output, scenarios, protocol, config, ObjectiveConfig()
         )

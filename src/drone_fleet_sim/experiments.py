@@ -65,6 +65,7 @@ class BenchmarkRunSummary:
     expected_rows: int
     existing_rows: int
     new_rows: int
+    limit_reached: bool = False
 
 
 def _stable_instance_seed(name: str) -> int:
@@ -203,6 +204,8 @@ def run_benchmark(
     resume: bool = True,
     scenario_names: Iterable[str] | None = None,
     progress_callback: ProgressCallback | None = None,
+    max_new_rows: int | None = None,
+    selected_config_path: str | Path | None = None,
 ) -> BenchmarkRunSummary:
     protocol.validate()
     if split not in {"tuning", "test"}:
@@ -214,6 +217,8 @@ def run_benchmark(
     repetitions = protocol.ga_repetitions if repetitions is None else repetitions
     if repetitions < 1:
         raise ValueError("Liczba powtórzeń GA musi być dodatnia.")
+    if max_new_rows is not None and max_new_rows < 1:
+        raise ValueError("max_new_rows musi być dodatnie.")
     objective_values = tuple(objectives or protocol.objectives)
     for value in objective_values:
         ObjectiveMetric(value)
@@ -278,13 +283,40 @@ def run_benchmark(
                 "Snapshot danych, konfiguracji lub środowiska uległ zmianie; "
                 "wznowienie mogłoby zmieszać różne eksperymenty."
             )
+    elif output_csv.exists() and resume:
+        raise ValueError(
+            "Istnieje raw_results.csv bez run_snapshot.json; wznowienie jest "
+            "zabronione."
+        )
     else:
         with snapshot_path.open("w", encoding="utf-8", newline="\n") as handle:
             json.dump(snapshot, handle, ensure_ascii=False, indent=2)
             handle.write("\n")
 
     was_existing_run = output_csv.exists()
-    if resume:
+    if (
+        resume
+        and output_csv.exists()
+        and split == "test"
+        and selected_config_path is not None
+    ):
+        from .benchmark_validation import validate_benchmark_results
+
+        partial = validate_benchmark_results(
+            output_root,
+            scenario_root,
+            protocol,
+            selected_configs,
+            base_objective,
+            selected_config_path=selected_config_path,
+            require_complete=False,
+            write_report=False,
+        )
+        completed, previous_runtimes = (
+            partial.completed_keys,
+            partial.runtimes,
+        )
+    elif resume:
         completed, previous_runtimes = _completed_rows(output_csv)
     else:
         completed, previous_runtimes = set(), []
@@ -310,7 +342,10 @@ def run_benchmark(
             writer.writeheader()
             handle.flush()
 
+        stop_requested = False
         for scenario_path in scenario_paths:
+            if stop_requested:
+                break
             scenario = load_scenario(scenario_path)
             raw_instance_seed = scenario.metadata.get("instance_seed")
             instance_seed = (
@@ -319,6 +354,8 @@ def run_benchmark(
                 else _stable_instance_seed(scenario.name)
             )
             for metric in objective_values:
+                if stop_requested:
+                    break
                 objective = replace(base_objective, metric=metric)
                 metric_config = selected_configs[metric]
                 nn_key = (scenario.name, metric, "nearest_neighbor", 0)
@@ -355,8 +392,13 @@ def run_benchmark(
                             "powtórzenie": 0,
                         },
                     )
+                    if max_new_rows is not None and new_rows >= max_new_rows:
+                        stop_requested = True
+                        break
 
                 for repetition in range(1, repetitions + 1):
+                    if stop_requested:
+                        break
                     ga_key = (scenario.name, metric, "genetic_algorithm", repetition)
                     if ga_key in completed:
                         continue
@@ -400,6 +442,26 @@ def run_benchmark(
                             "powtórzenie": repetition,
                         },
                     )
+                    if max_new_rows is not None and new_rows >= max_new_rows:
+                        stop_requested = True
+                        break
+
+    if (
+        split == "test"
+        and selected_config_path is not None
+        and len(completed) == expected_rows
+    ):
+        from .benchmark_validation import validate_benchmark_results
+
+        validate_benchmark_results(
+            output_root,
+            scenario_root,
+            protocol,
+            selected_configs,
+            base_objective,
+            selected_config_path=selected_config_path,
+            require_complete=True,
+        )
 
     return BenchmarkRunSummary(
         output_csv=output_csv,
@@ -408,4 +470,9 @@ def run_benchmark(
         expected_rows=expected_rows,
         existing_rows=existing_rows,
         new_rows=new_rows,
+        limit_reached=(
+            max_new_rows is not None
+            and new_rows >= max_new_rows
+            and len(completed) < expected_rows
+        ),
     )

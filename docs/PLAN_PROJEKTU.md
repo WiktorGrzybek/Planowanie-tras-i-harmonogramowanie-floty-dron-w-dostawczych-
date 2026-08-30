@@ -36,27 +36,31 @@ należy aktualizować równolegle przy każdym etapie.
 - automatyczne tabele i wykresy,
 - testy przedeksperymentalne i diagnostyczny preflight.
 
-## ETAP 5 — AKTUALNIE REALIZOWANY: PRZYGOTOWANIE I STROJENIE
+## ETAP 5 — UKOŃCZONY: PRZYGOTOWANIE I STROJENIE
 
 - widoczny postęp, ETA, checkpoint i bezpieczne resume,
 - blokada długich poleceń przy zmienionych śledzonych plikach Git,
 - ścisła walidacja częściowych rekordów przed wznowieniem,
-- pełne strojenie 1440 uruchomień wyłącznie na splicie `tuning`,
+- pełne strojenie 1440/1440 uruchomień wyłącznie na splicie `tuning`,
 - walidacja kompletności poleceniem `validate-tuning`,
-- wybór i zamrożenie konfiguracji osobno dla `total_distance` i `makespan`.
+- wybór i zamrożenie `candidate_03` dla `total_distance` oraz `candidate_05`
+  dla `makespan`,
+- historyczny audyt wyników i hashe wszystkich zamrożonych artefaktów.
 
-Kod przygotowujący długie uruchomienie jest gotowy, ale właściwe 1440
-uruchomień użytkownik wykona ręcznie w CMD. Split `test` nie może wpływać na
-żadną decyzję strojenia.
+Split `test` nie został użyty do żadnej decyzji strojenia. Wyniki opisuje
+`docs/WYNIKI_STROJENIA.md`.
 
-## ETAP 6 — BENCHMARK I ANALIZA KOŃCOWA
+## ETAP 6 — AKTUALNIE PRZYGOTOWANY: BENCHMARK I ANALIZA KOŃCOWA
 
-- benchmark na 60 scenariuszach splitu `test`,
+- ścisła walidacja częściowych i kompletnych wyników jest gotowa,
+- benchmark może działać sekwencyjnie w partiach z bezpiecznym resume,
+- właściwy benchmark na 60 scenariuszach splitu `test` nie został uruchomiony,
 - 30 niezależnych uruchomień GA na scenariusz i cel,
 - 3720 wierszy wyników,
 - analiza statystyczna i finalne wykresy.
 
-Etap pozostaje zablokowany do czasu ukończenia i zamrożenia strojenia.
+Szacowany czas obliczeń wynosi około 64 godzin. Analiza końcowa pozostaje
+zablokowana do uzyskania i walidacji kompletu 3720/3720.
 
 ## ETAP 7 — CODE FREEZE
 

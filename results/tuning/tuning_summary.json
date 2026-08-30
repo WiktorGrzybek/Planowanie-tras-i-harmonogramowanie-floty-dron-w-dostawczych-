@@ -1,0 +1,170 @@
+{
+  "makespan": {
+    "selection_rule": "highest feasibility, lowest median relative excess from scenario medians, lower median runtime, stable candidate_id",
+    "selected_candidate_id": "candidate_05",
+    "candidates": [
+      {
+        "candidate_id": "candidate_01",
+        "population_size": 60,
+        "generations": 200,
+        "mutation_rate": 0.15,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 24.8067117,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.01320328601843309
+      },
+      {
+        "candidate_id": "candidate_02",
+        "population_size": 60,
+        "generations": 200,
+        "mutation_rate": 0.3,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 25.2590142,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.004167321138876197
+      },
+      {
+        "candidate_id": "candidate_03",
+        "population_size": 80,
+        "generations": 150,
+        "mutation_rate": 0.15,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 31.44941805,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.007580016475266821
+      },
+      {
+        "candidate_id": "candidate_04",
+        "population_size": 80,
+        "generations": 150,
+        "mutation_rate": 0.3,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 36.41879565,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.0008399835112171114
+      },
+      {
+        "candidate_id": "candidate_05",
+        "population_size": 100,
+        "generations": 120,
+        "mutation_rate": 0.15,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 41.404923499999995,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.0007622271955690016
+      },
+      {
+        "candidate_id": "candidate_06",
+        "population_size": 100,
+        "generations": 120,
+        "mutation_rate": 0.3,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 43.13060015,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.0008385893910163965
+      }
+    ]
+  },
+  "total_distance": {
+    "selection_rule": "highest feasibility, lowest median relative excess from scenario medians, lower median runtime, stable candidate_id",
+    "selected_candidate_id": "candidate_03",
+    "candidates": [
+      {
+        "candidate_id": "candidate_01",
+        "population_size": 60,
+        "generations": 200,
+        "mutation_rate": 0.15,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 27.7404135,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.01233642066254428
+      },
+      {
+        "candidate_id": "candidate_02",
+        "population_size": 60,
+        "generations": 200,
+        "mutation_rate": 0.3,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 32.75077305,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.003966516867481165
+      },
+      {
+        "candidate_id": "candidate_03",
+        "population_size": 80,
+        "generations": 150,
+        "mutation_rate": 0.15,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 41.4816832,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.0009695058783367487
+      },
+      {
+        "candidate_id": "candidate_04",
+        "population_size": 80,
+        "generations": 150,
+        "mutation_rate": 0.3,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 41.80796355,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.014901321336657017
+      },
+      {
+        "candidate_id": "candidate_05",
+        "population_size": 100,
+        "generations": 120,
+        "mutation_rate": 0.15,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 42.14625355,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.0036509685118150653
+      },
+      {
+        "candidate_id": "candidate_06",
+        "population_size": 100,
+        "generations": 120,
+        "mutation_rate": 0.3,
+        "nominal_evaluation_budget": 12000,
+        "feasible_runs": 120,
+        "total_runs": 120,
+        "feasibility_rate": 1.0,
+        "median_runtime_sec": 46.87784215,
+        "scenario_medians_available": 24,
+        "median_relative_excess": 0.013278695051224514
+      }
+    ]
+  }
+}
