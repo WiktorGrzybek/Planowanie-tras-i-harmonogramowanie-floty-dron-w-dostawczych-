@@ -50,31 +50,28 @@ należy aktualizować równolegle przy każdym etapie.
 Split `test` nie został użyty do żadnej decyzji strojenia. Wyniki opisuje
 `docs/WYNIKI_STROJENIA.md`.
 
-## ETAP 6 — AKTUALNIE PRZYGOTOWANY: BENCHMARK I ANALIZA KOŃCOWA
+## ETAP 6 — UKOŃCZONY: BENCHMARK I ANALIZA KOŃCOWA
 
-- ścisła walidacja częściowych i kompletnych wyników jest gotowa,
-- benchmark może działać sekwencyjnie w partiach z bezpiecznym resume,
-- trwały checkpoint CSV używa `flush + fsync` po każdym kompletnym rekordzie,
-- długie polecenia wymagają repozytorium Git z prawidłowym, czystym `HEAD`,
-- testy są niezależne od obecności `.git` w archiwum źródłowym,
-- właściwy benchmark na 60 scenariuszach splitu `test` nie został uruchomiony,
-- 30 niezależnych uruchomień GA na scenariusz i cel,
-- 3720 wierszy wyników,
-- analiza statystyczna i finalne wykresy.
+- właściwy benchmark na 60 scenariuszach splitu `test`,
+- jeden wynik NN i 30 niezależnych uruchomień GA na scenariusz i cel,
+- 120 rekordów NN, 3600 rekordów GA i 3720/3720 rekordów łącznie,
+- kompletna analiza 120 par scenariusz–cel,
+- pięć tabel CSV, podsumowanie JSON, raport Markdown i sześć wykresów,
+- interpretacja naukowa w `docs/WYNIKI_BENCHMARKU.md`,
+- 100% wykonalności i 0 nieprzydzielonych dostaw,
+- brak zmian modelu lub algorytmów po poznaniu wyników testowych.
 
-Szacowany czas obliczeń wynosi około 64 godzin. Analiza końcowa pozostaje
-zablokowana do uzyskania i walidacji kompletu 3720/3720.
-Zalecany tryb operacyjny to kolejne partie po 200 nowych rekordów, bez zmiany
-Pythona, zależności, komendy lub śledzonych plików pomiędzy sesjami.
+## ETAP 7 — UKOŃCZONY: CODE FREEZE
 
-## ETAP 7 — CODE FREEZE
+- pełna kontrola testów, składni, zależności i walidatorów,
+- zamrożenie surowego CSV, snapshotu i raportu benchmarku wraz z SHA-256,
+- historyczna walidacja kompletnego benchmarku po zmianie bieżącego `HEAD`,
+- zachowanie ścisłych zabezpieczeń generowania i resume,
+- wersja `0.6.1` wskazana jako źródło benchmarku, a `0.7.0` jako wersja
+  raportująca i walidująca,
+- archiwum końcowego commita bez plików tymczasowych.
 
-- wszystkie testy,
-- odtworzenie eksperymentu z README,
-- brak krytycznych błędów,
-- zamrożenie kodu i danych.
-
-## ETAP 8 — PRACA INŻYNIERSKA W LATEX-U
+## ETAP 8 — NASTĘPNY: PRACA INŻYNIERSKA W LATEX-U
 
 - katalog `thesis/` powstanie dopiero po zakończeniu kodu, benchmarku i
   końcowej analizy,
@@ -86,7 +83,8 @@ Pythona, zależności, komendy lub śledzonych plików pomiędzy sesjami.
 - zakres obejmie literaturę, model, architekturę, algorytmy, metodologię,
   wyniki, ograniczenia i wnioski.
 
-Nie tworzymy teraz plików LaTeX ani katalogu `thesis/`. Istniejący DOCX jest
+W tym etapie nie utworzono jeszcze plików LaTeX ani katalogu `thesis/`.
+Istniejący DOCX jest
 wyłącznie metryczką tematu i materiałem źródłowym, a nie szablonem pracy.
 2-opt, insertion i repair nie należą do głównego algorytmu; można je rozważyć
 wyłącznie jako przyszłe warianty po zakończeniu badania głównego.

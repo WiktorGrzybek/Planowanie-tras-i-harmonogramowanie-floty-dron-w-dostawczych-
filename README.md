@@ -2,7 +2,7 @@
 
 Projekt pracy inżynierskiej Wiktora Grzybowskiego: symulacyjne porównanie
 algorytmu nearest neighbor i prostego algorytmu genetycznego w statycznym,
-deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.6.1`.
+deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.7.0`.
 
 ## Zakres projektu
 
@@ -166,57 +166,15 @@ seedy, konfiguracje, budżety, duplikaty, wartości liczbowe, snapshot, manifest
 commit i brak ścieżek splitu `test`. Ponownie wylicza także ranking kandydatów
 i porównuje wszystkie zamrożone artefakty oraz ich SHA-256.
 
-Końcowy benchmark jest przygotowany, ale nie został jeszcze uruchomiony.
-Przewidywany czas na tym komputerze to około 64 godziny. CLI wymaga czystego
-repozytorium z prawidłowym `HEAD`, obu celów, dokładnie 30 powtórzeń i zwalidowanego
-`selected_ga_config.json`; domyślnej konfiguracji GA nie można przypadkowo użyć.
+Końcowy benchmark został ukończony i zamrożony: 60 scenariuszy testowych,
+120 wyników NN, 3600 wyników GA i łącznie 3720/3720 rekordów. Wygenerowała go
+wersja `0.6.1` na czystym commicie
+`f4fe56c5ac2c167046207978ef0664f43eb1f8e7`. Nie należy ponownie uruchamiać
+benchmarku bez wyraźnego powodu i nowego, jawnie opisanego protokołu. Surowych
+plików w `results/benchmark_test` nie wolno modyfikować.
 
-### Checklista przed każdą sesją benchmarku
-
-- aktywuj właściwe `.venv`,
-- sprawdź czyste repozytorium Git i prawidłowy `HEAD`,
-- podłącz zasilacz,
-- wyłącz usypianie i hibernację na czas sesji,
-- nie edytuj śledzonych plików podczas uruchomienia,
-- pozostaw benchmark sekwencyjny — bez równoległości,
-- używaj zalecanych partii po 200 nowych rekordów,
-- wznawiaj zawsze tę samą komendą i tym samym katalogiem wyników,
-- nie zmieniaj wersji Pythona ani zależności pomiędzy sesjami,
-- po każdej partii skopiuj `raw_results.csv` i `run_snapshot.json` w bezpieczne
-  miejsce bez modyfikowania plików oryginalnych.
-
-Uruchomienie ciągłe w CMD:
-
-```bat
-python run_demo.py benchmark data/generated --split test ^
-  --protocol config/experiment.json ^
-  --tuned-config results/tuning/selected_ga_config.json ^
-  --output results/benchmark_test
-```
-
-Benchmark można bezpiecznie dzielić na sesje, ograniczając wyłącznie liczbę
-nowych, w pełni zapisanych wierszy. W kolejnej sesji można podać inną wartość:
-
-```bat
-python run_demo.py benchmark data/generated --split test ^
-  --protocol config/experiment.json ^
-  --tuned-config results/tuning/selected_ga_config.json ^
-  --output results/benchmark_test ^
-  --max-new-rows 200
-```
-
-`--max-new-rows` nie zmienia kolejności, seedów, snapshotu ani wyników.
-Po `Ctrl+C` lub końcu partii identyczna komenda wznawia pracę od pierwszego
-brakującego pełnego wiersza. Częściowy katalog zawiera tylko
-`raw_results.csv` i `run_snapshot.json`; raport końcowy nie powstaje.
-Nagłówek i każdy kompletny rekord CSV są utrwalane przez `flush()` i
-`os.fsync()` przed oznaczeniem rekordu jako ukończonego. Operacje zapisu nie
-wchodzą do `runtime_sec`, który nadal mierzy wyłącznie wykonanie algorytmu.
-Początkowe ETA benchmarku może się wyraźnie zmieniać do czasu zakończenia kilku
-uruchomień GA.
-
-Domyślny protokół daje 60 scenariuszy × 2 cele × (1 NN + 30 GA), czyli 3720
-wierszy. Po zakończeniu kompletność należy potwierdzić:
+Integralność zamrożonego benchmarku można sprawdzić z późniejszego commita
+poleceniem:
 
 ```bat
 python run_demo.py validate-results results/benchmark_test ^
@@ -225,9 +183,15 @@ python run_demo.py validate-results results/benchmark_test ^
   --tuned-config results/tuning/selected_ga_config.json
 ```
 
-Walidator kontroluje wszystkie klucze, seedy, konfiguracje, metadane,
-metryki, liczniki GA, snapshot i hashe. Dopiero kompletne 3720/3720 tworzy
-deterministyczny `benchmark_validation.json`. Końcowa analiza:
+Historyczny walidator kontroluje wszystkie klucze, seedy, konfiguracje,
+metadane, metryki, liczniki GA, protokół, snapshot i hashe. Potwierdza zapisany
+commit źródłowy i `source_git_tracked_dirty=false`; zmiana bieżącego `HEAD`,
+systemu operacyjnego lub wersji Pythona nie unieważnia gotowego wyniku. Gdy
+repozytorium `.git` nie jest dostępne, walidator nadal wykonuje wszystkie
+kontrole integralności i jawnie zgłasza, że nie mógł potwierdzić istnienia
+commita. Ścisłe wymagania generowania i resume pozostają bez zmian.
+
+Analizę można odtworzyć bez ponownego wykonywania algorytmów:
 
 ```powershell
 python run_demo.py analyze results/benchmark_test/raw_results.csv `
@@ -241,6 +205,13 @@ na każdy scenariusz i cel. Flaga
 `--allow-incomplete` służy wyłącznie diagnostyce; raporty i wykresy są wtedy
 jednoznacznie oznaczone jako niekońcowe. Mediana 30 wyników GA jest liczona
 przed sparowaniem z pojedynczym wynikiem NN.
+
+Gotowa analiza jest kompletna, obejmuje 120 par scenariusz–cel i nie zawiera
+ostrzeżenia o niepełnych danych. Wyniki oraz ich poprawną interpretację opisuje
+[WYNIKI_BENCHMARKU](docs/WYNIKI_BENCHMARKU.md). Najważniejszy rezultat to
+istotna poprawa makespanu przez GA (mediana 14,19%; p Holma 3,79e-11). Dla
+łącznego dystansu ogólna mediana poprawy wynosi 6,58%, ale wynik nie jest
+statystycznie istotny (p=0,373), a dla 50 dostaw NN uzyskuje krótszy dystans.
 
 ## Wznawianie i odtwarzalność
 
@@ -264,28 +235,31 @@ Najważniejsze katalogi mają odrębne znaczenie:
 - `results/preflight` — wyłącznie diagnostyka przed eksperymentem,
 - `results/tuning` — zamrożone 1440/1440 wyników, snapshot, sześciu kandydatów,
   wykresy wrażliwości, wybrane konfiguracje i raport integralności,
-- `results/benchmark_test` — przyszły właściwy benchmark na splicie `test`.
+- `results/benchmark_test` — zamrożony końcowy benchmark 3720/3720 wraz z
+  raportem integralności i kompletną analizą.
 
 Podczas pracy strojenie zapisuje `tuning_raw_results.csv` i
 `tuning_snapshot.json`. Dopiero po kompletnych 1440 wierszach tworzy
 `tuning_candidates.csv`, `tuning_summary.json`, `selected_ga_config.json`,
 `tuning_sensitivity.png`, `tuning_runtime.png` i
-`tuning_validation.json`. Analiza tworzy raport Markdown,
-JSON statystyk, tabele ogólne/czynnikowe/runtime/wykonalności oraz sześć wykresów
-porównawczych. Wszystkie wykresy mają polskie opisy, jawne jednostki i co
-najmniej 220 DPI.
+`tuning_validation.json`. Katalog `results/benchmark_test/analysis` zawiera
+pięć tabel CSV (`paired_scenario_results`, `overall_comparison`,
+`factor_comparisons`, `runtime_summary`, `feasibility_summary`), JSON statystyk,
+automatyczny raport Markdown oraz sześć wykresów porównawczych. Wszystkie
+wykresy mają polskie opisy, jawne jednostki i 240 DPI.
 
 ## Plan dokumentacji pracy
 
-Właściwa praca inżynierska powstanie po zamknięciu kodu, benchmarku i końcowej
-analizy. Źródłem będą pliki `.tex`, bibliografia będzie przechowywana w pliku
+Kod, benchmark i końcowa analiza są zamrożone. Następnym etapem będzie
+właściwa praca inżynierska. Źródłem będą pliki `.tex`, bibliografia będzie przechowywana w pliku
 `.bib`, a wykresy i diagramy zostaną dołączone jako pliki graficzne.
 Rezultatem będzie również skompilowany PDF. Katalog `thesis/` zostanie
 utworzony dopiero na tym etapie, a struktura LaTeX-a będzie dopasowana do
 oficjalnego szablonu lub wymagań uczelni. Obecny plik DOCX jest wyłącznie
 metryczką tematu i materiałem źródłowym, nie szablonem właściwej pracy.
 
-Szczegóły znajdują się w [wynikach strojenia](docs/WYNIKI_STROJENIA.md),
+Szczegóły znajdują się w [wynikach benchmarku](docs/WYNIKI_BENCHMARKU.md),
+[wynikach strojenia](docs/WYNIKI_STROJENIA.md),
 [modelu badawczym](docs/MODEL_BADAWCZY.md),
 [protokole eksperymentu](docs/PROTOKOL_EKSPERYMENTU.md),
 [stanie bieżącym](docs/STAN_BIEZACY.md) i

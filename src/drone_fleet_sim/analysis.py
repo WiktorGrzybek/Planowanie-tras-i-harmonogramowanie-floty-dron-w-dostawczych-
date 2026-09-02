@@ -398,6 +398,27 @@ def _feasibility_rows(raw_rows: list[dict[str, str]]) -> list[dict[str, Any]]:
     return output
 
 
+def _plot_objective_label(objective: str) -> str:
+    return {
+        "makespan": "czas zakończenia (makespan)",
+        "total_distance": "łączny dystans",
+    }.get(objective, objective)
+
+
+def _plot_level_label(factor: str, level: str) -> str:
+    translations = {
+        "spatial_distribution": {
+            "clustered": "skupiony",
+            "uniform": "równomierny",
+        },
+        "constraint_profile": {
+            "normal": "standardowy",
+            "tight": "zaostrzony",
+        },
+    }
+    return translations.get(factor, {}).get(level, level)
+
+
 def _plot_factor_improvement(
     paired: list[dict[str, Any]],
     factor: str,
@@ -416,11 +437,12 @@ def _plot_factor_improvement(
             [row["improvement_percent"] for row in objective_rows if str(row[factor]) == level]
             for level in levels
         ]
-        axis.boxplot(values, tick_labels=levels)
+        displayed_levels = [_plot_level_label(factor, level) for level in levels]
+        axis.boxplot(values, tick_labels=displayed_levels)
         axis.axhline(0.0, color="black", linewidth=0.8)
         axis.set_xlabel(factor_label)
         axis.set_ylabel("poprawa GA względem NN [%]")
-        axis.set_title(f"Cel: {objective}")
+        axis.set_title(f"Cel: {_plot_objective_label(objective)}")
         axis.grid(True, axis="y", alpha=0.3)
     prefix = "DIAGNOSTYCZNE — " if diagnostic else ""
     fig.suptitle(f"{prefix}Poprawa według: {factor_label}")
@@ -448,7 +470,7 @@ def _write_plots(
             for row in paired
             if row["objective_metric"] == objective
         ]
-        axis.boxplot([values], tick_labels=[objective])
+        axis.boxplot([values], tick_labels=[_plot_objective_label(objective)])
         axis.axhline(0.0, color="black", linewidth=0.8)
         axis.set_ylabel("poprawa GA względem NN [%]")
         axis.grid(True, axis="y", alpha=0.3)
@@ -510,7 +532,7 @@ def _write_plots(
         axis.set_xticks(positions, [str(size) for size in sizes])
         axis.set_xlabel("liczba dostaw")
         axis.set_ylabel("mediana czasu obliczeń [s]")
-        axis.set_title(f"Cel: {objective}")
+        axis.set_title(f"Cel: {_plot_objective_label(objective)}")
         axis.legend()
         axis.grid(True, axis="y", alpha=0.3)
     fig.suptitle(f"{prefix}Czas obliczeń według rozmiaru instancji")
@@ -530,7 +552,7 @@ def _write_plots(
         axis.bar(labels, values, color=["#4472C4", "#70AD47"][: len(values)])
         axis.set_ylim(0, 105)
         axis.set_ylabel("wykonalne uruchomienia [%]")
-        axis.set_title(f"Cel: {objective}")
+        axis.set_title(f"Cel: {_plot_objective_label(objective)}")
         axis.grid(True, axis="y", alpha=0.3)
     fig.suptitle(f"{prefix}Wykonalność rozwiązań")
     fig.tight_layout()

@@ -1,0 +1,335 @@
+{
+  "started_at_utc": "2026-08-30T16:55:36.301857+00:00",
+  "configuration": {
+    "protocol": {
+      "protocol_version": "1.0.0",
+      "sizes": [
+        10,
+        25,
+        50
+      ],
+      "spatial_distributions": [
+        "uniform",
+        "clustered"
+      ],
+      "constraint_profiles": [
+        "normal",
+        "tight"
+      ],
+      "test_replicas": 5,
+      "tuning_replicas": 2,
+      "split_seed_bases": {
+        "tuning": 20000,
+        "test": 10000
+      },
+      "objectives": [
+        "total_distance",
+        "makespan"
+      ],
+      "ga_repetitions": 30,
+      "ga_seed_base": 300000,
+      "generator_version": "1.0.0",
+      "generator": {
+        "map_half_width_km": {
+          "normal": 10.0,
+          "tight": 7.5
+        },
+        "cluster_count": 3,
+        "cluster_std_fraction": 0.14,
+        "delivery": {
+          "normal": {
+            "demand_kg": [
+              0.35,
+              1.25
+            ],
+            "service_time_min": [
+              0.5,
+              1.5
+            ]
+          },
+          "tight": {
+            "demand_kg": [
+              0.7,
+              1.4
+            ],
+            "service_time_min": [
+              0.75,
+              1.75
+            ]
+          }
+        },
+        "fleet_size_by_delivery_count": {
+          "10": 2,
+          "25": 4,
+          "50": 6
+        },
+        "drone_profiles": {
+          "normal": {
+            "speed_kmh": [
+              42.0,
+              58.0
+            ],
+            "max_range_km": [
+              32.0,
+              38.0
+            ],
+            "max_payload_kg": [
+              4.0,
+              5.0
+            ],
+            "max_deliveries": [
+              5,
+              7
+            ],
+            "available_from_min": [
+              0.0,
+              2.0
+            ],
+            "turnaround_time_min": [
+              4.0,
+              6.0
+            ]
+          },
+          "tight": {
+            "speed_kmh": [
+              38.0,
+              52.0
+            ],
+            "max_range_km": [
+              22.0,
+              25.0
+            ],
+            "max_payload_kg": [
+              2.4,
+              3.2
+            ],
+            "max_deliveries": [
+              3,
+              4
+            ],
+            "available_from_min": [
+              0.0,
+              4.0
+            ],
+            "turnaround_time_min": [
+              6.0,
+              8.0
+            ]
+          }
+        }
+      },
+      "tuning_repetitions": 5,
+      "tuning_grid": [
+        {
+          "population_size": 60,
+          "generations": 200,
+          "mutation_rate": 0.15
+        },
+        {
+          "population_size": 60,
+          "generations": 200,
+          "mutation_rate": 0.3
+        },
+        {
+          "population_size": 80,
+          "generations": 150,
+          "mutation_rate": 0.15
+        },
+        {
+          "population_size": 80,
+          "generations": 150,
+          "mutation_rate": 0.3
+        },
+        {
+          "population_size": 100,
+          "generations": 120,
+          "mutation_rate": 0.15
+        },
+        {
+          "population_size": 100,
+          "generations": 120,
+          "mutation_rate": 0.3
+        }
+      ]
+    },
+    "split": "test",
+    "scenario_names": [
+      "test_n10_clustered_normal_r01",
+      "test_n10_clustered_normal_r02",
+      "test_n10_clustered_normal_r03",
+      "test_n10_clustered_normal_r04",
+      "test_n10_clustered_normal_r05",
+      "test_n10_clustered_tight_r01",
+      "test_n10_clustered_tight_r02",
+      "test_n10_clustered_tight_r03",
+      "test_n10_clustered_tight_r04",
+      "test_n10_clustered_tight_r05",
+      "test_n10_uniform_normal_r01",
+      "test_n10_uniform_normal_r02",
+      "test_n10_uniform_normal_r03",
+      "test_n10_uniform_normal_r04",
+      "test_n10_uniform_normal_r05",
+      "test_n10_uniform_tight_r01",
+      "test_n10_uniform_tight_r02",
+      "test_n10_uniform_tight_r03",
+      "test_n10_uniform_tight_r04",
+      "test_n10_uniform_tight_r05",
+      "test_n25_clustered_normal_r01",
+      "test_n25_clustered_normal_r02",
+      "test_n25_clustered_normal_r03",
+      "test_n25_clustered_normal_r04",
+      "test_n25_clustered_normal_r05",
+      "test_n25_clustered_tight_r01",
+      "test_n25_clustered_tight_r02",
+      "test_n25_clustered_tight_r03",
+      "test_n25_clustered_tight_r04",
+      "test_n25_clustered_tight_r05",
+      "test_n25_uniform_normal_r01",
+      "test_n25_uniform_normal_r02",
+      "test_n25_uniform_normal_r03",
+      "test_n25_uniform_normal_r04",
+      "test_n25_uniform_normal_r05",
+      "test_n25_uniform_tight_r01",
+      "test_n25_uniform_tight_r02",
+      "test_n25_uniform_tight_r03",
+      "test_n25_uniform_tight_r04",
+      "test_n25_uniform_tight_r05",
+      "test_n50_clustered_normal_r01",
+      "test_n50_clustered_normal_r02",
+      "test_n50_clustered_normal_r03",
+      "test_n50_clustered_normal_r04",
+      "test_n50_clustered_normal_r05",
+      "test_n50_clustered_tight_r01",
+      "test_n50_clustered_tight_r02",
+      "test_n50_clustered_tight_r03",
+      "test_n50_clustered_tight_r04",
+      "test_n50_clustered_tight_r05",
+      "test_n50_uniform_normal_r01",
+      "test_n50_uniform_normal_r02",
+      "test_n50_uniform_normal_r03",
+      "test_n50_uniform_normal_r04",
+      "test_n50_uniform_normal_r05",
+      "test_n50_uniform_tight_r01",
+      "test_n50_uniform_tight_r02",
+      "test_n50_uniform_tight_r03",
+      "test_n50_uniform_tight_r04",
+      "test_n50_uniform_tight_r05"
+    ],
+    "objectives": [
+      "total_distance",
+      "makespan"
+    ],
+    "objective_by_metric": {
+      "total_distance": {
+        "metric": "total_distance",
+        "unassigned_delivery_penalty": 1000000.0,
+        "constraint_violation_penalty": 1000000.0
+      },
+      "makespan": {
+        "metric": "makespan",
+        "unassigned_delivery_penalty": 1000000.0,
+        "constraint_violation_penalty": 1000000.0
+      }
+    },
+    "genetic_algorithm_by_objective": {
+      "makespan": {
+        "population_size": 100,
+        "generations": 120,
+        "crossover_rate": 0.9,
+        "mutation_rate": 0.15,
+        "tournament_size": 3,
+        "elite_size": 4,
+        "stagnation_generations": 45,
+        "seed": 42,
+        "initialization": "random"
+      },
+      "total_distance": {
+        "population_size": 80,
+        "generations": 150,
+        "crossover_rate": 0.9,
+        "mutation_rate": 0.15,
+        "tournament_size": 3,
+        "elite_size": 4,
+        "stagnation_generations": 45,
+        "seed": 42,
+        "initialization": "random"
+      }
+    },
+    "repetitions": 30
+  },
+  "data": {
+    "manifest_path": "C:\\Users\\Wiktor\\Documents\\inzynierka\\data\\generated\\manifest.json",
+    "manifest_sha256": "f93b7afc4a05e2bbc0b76f83c05ad144cfb9451b8363a2424e894214d0e1aa6f",
+    "scenario_sha256": {
+      "test/test_n10_clustered_normal_r01.json": "77e56f8e2ad8fdcde169abcd500bd757f18ec620058c4bbe1957e2779b6556bb",
+      "test/test_n10_clustered_normal_r02.json": "7fff5d05d16ceeb91afa7c8e3b5b05035bf122197d8fcb07921e7ec730b227c0",
+      "test/test_n10_clustered_normal_r03.json": "576d6c87d4dfe0069d8264e3a351ccaa077609725b3f2d96ca21e88f693ca95d",
+      "test/test_n10_clustered_normal_r04.json": "7b2c5f68845fa80e481b4be75a2e327306a1874f0b4c673574aabb501710147d",
+      "test/test_n10_clustered_normal_r05.json": "7cfb0a48322e805cf0f61c7c3d4eae660b875017b7a1930d04573db68470d24b",
+      "test/test_n10_clustered_tight_r01.json": "55bbac3c75bcaecb17189b25dae23abb4292556f0a3af384c0e21098c76c6b61",
+      "test/test_n10_clustered_tight_r02.json": "6889c0f9453fd3acb4982a53263f49a65bac1956ccbb90f5bba3a37d8b7c7633",
+      "test/test_n10_clustered_tight_r03.json": "0f84c0481e3bcee18790dc3c0ad96958b69faa7aa9ca7b555afcc939b89aacaf",
+      "test/test_n10_clustered_tight_r04.json": "948631a3749a4766887a24e2954a0fa22abae85af85133a36c7f18ad55c0951d",
+      "test/test_n10_clustered_tight_r05.json": "a1a102f2f61beb5ad079ea6f73d6dee952403566bf273d7a798a3643e0f7cd99",
+      "test/test_n10_uniform_normal_r01.json": "bb5ece66ed92c0e96917436337ad78999d7e3bcd30a7eacc131e9e2eeca0b56c",
+      "test/test_n10_uniform_normal_r02.json": "022ea8ad94af2901978989ccd51075735b0e84fb116ce50af83598911f36b851",
+      "test/test_n10_uniform_normal_r03.json": "108c87193715831af77ec3d7c0ebffcb0641370a958d0e21d9b7e9997acfdbfc",
+      "test/test_n10_uniform_normal_r04.json": "092c7d5d7deef277829b965e4b03b37c98467c86946854ad2cbc86a66437f537",
+      "test/test_n10_uniform_normal_r05.json": "b3ff5d2f5141cbc203f256f087e62efd74861bbe0fd17f717578d54d0b781c9f",
+      "test/test_n10_uniform_tight_r01.json": "22e0c6a340537d3622992f2b23a6e92eebce96e5a3c6088282f4629e3341064e",
+      "test/test_n10_uniform_tight_r02.json": "a18bd2585f1110fc4733cfaada7117536a7aa7cefcdfa5cdc663cd712df3b11e",
+      "test/test_n10_uniform_tight_r03.json": "a44a43a6cbda65cee1e08c8a681409812c527c006c50f9f5be94c25d2de6e7b0",
+      "test/test_n10_uniform_tight_r04.json": "15ab5a25a3fa85ec31ded5c5fed51a46d07fdf4022815fadf6940ca7f0d6a8a1",
+      "test/test_n10_uniform_tight_r05.json": "8cfbc99e1cb19470d22122de5bbf0bc05a91a3d725a7ff1ce15ca96db283146d",
+      "test/test_n25_clustered_normal_r01.json": "a83b04a2adb7d37d0d4dce7f1d29618ef1a79130c6b6d54e1bb43a53570baee5",
+      "test/test_n25_clustered_normal_r02.json": "6324ebb51375a1412d3fdd87334ef15963d35c25b9d7ee7cbc816e5f48a5c991",
+      "test/test_n25_clustered_normal_r03.json": "47121b459275990813994cf8f94c9ba90249854d5d5b108cba13647c1e7094fc",
+      "test/test_n25_clustered_normal_r04.json": "3b91c3f80177cc32bf730064f38b6c01034e024d52f0f17b17f1637d928dace2",
+      "test/test_n25_clustered_normal_r05.json": "eeed48c16bda8aa30eaef6f7b29ecb4d087770ebfe048e029adb3473c3dfd848",
+      "test/test_n25_clustered_tight_r01.json": "67c82420dd910121e02b1a6590af655ae9f217bcaf4817228e539ae114a2314d",
+      "test/test_n25_clustered_tight_r02.json": "45c965deff1f3c1d790f10e7287b4bce1b882c77bc7c794aec0831001f275fbf",
+      "test/test_n25_clustered_tight_r03.json": "132ec03731cc22d8bb80d2879276ef50bae246399417b8471eb3f1144b137d10",
+      "test/test_n25_clustered_tight_r04.json": "815563e5d363c424cadabb2cdc0264feb20098c7dff648a9d9c09f84ab4ee25a",
+      "test/test_n25_clustered_tight_r05.json": "35130f78e9003825372ee7dd5c92e61cba2504566628c57d0c1f449dfc8c9df9",
+      "test/test_n25_uniform_normal_r01.json": "e172a09341280db0f815e7aa9a7931aa5edb89e21fbe2460ba1babd5d0f85ebc",
+      "test/test_n25_uniform_normal_r02.json": "e7569e38b9b6d032b0d9104f19eff82d866d9bd5911cced267f56a14d0c27af3",
+      "test/test_n25_uniform_normal_r03.json": "36c38f842b4c23ee46ef967130f26f603a4df325875ec0b7c840e9bffec1ea2a",
+      "test/test_n25_uniform_normal_r04.json": "bb3ba0830aff9aeb4a2874e57be0f0c992e1dc5cb39d1d4a0ad75f36ab1732ad",
+      "test/test_n25_uniform_normal_r05.json": "fc7ac2867927a045767f70ff2fd27774042baac4d821432de3742416ed7eadbf",
+      "test/test_n25_uniform_tight_r01.json": "0ad12702b5fbc0e8e728c73c93b9535123da18f26fa3402173536693370223e3",
+      "test/test_n25_uniform_tight_r02.json": "f0c62f06ab2d01a117920acbe53ad5e36a0db13be52149003cc572c2b07fecca",
+      "test/test_n25_uniform_tight_r03.json": "f762bcb9c71b7d0860342c35c102709b4fb26e6604fc11bdf01ffb5bb46ee5f7",
+      "test/test_n25_uniform_tight_r04.json": "a0e3e2a4232eb02aa70ab38b7b373da9947ef08e01e9efdeaa5158404f14e142",
+      "test/test_n25_uniform_tight_r05.json": "d7a276511d8530dee9331ded8b26e3add52cd8d37d83dfbc9a075af6dc47ad13",
+      "test/test_n50_clustered_normal_r01.json": "e3b7ed87d608979569b07d381fa4550af7f3526225f3b2b43fd69d54f89f04c9",
+      "test/test_n50_clustered_normal_r02.json": "7327aecff6e6a2d4270ccf6856a231612dd861f1a44e8a3f91128e462bc3f900",
+      "test/test_n50_clustered_normal_r03.json": "b64333cfa05793aaa7b9184ac64d3a511d5383c7ba8e27ced6f2cbdc34ea330d",
+      "test/test_n50_clustered_normal_r04.json": "93d9ba20050b2210ef0e36348729ac8acd5ede18ba5cdedd0206f32126c25929",
+      "test/test_n50_clustered_normal_r05.json": "a016b0b0df57daf29166949560164c6a03d5c02644d4adf384835eeea131290e",
+      "test/test_n50_clustered_tight_r01.json": "841db30a7a5b46bfe3f958ad547f4318b9649249e3f55f0fdd97579f81447262",
+      "test/test_n50_clustered_tight_r02.json": "979dd0d70ca18d30db08ae7d4e9b566740e45ebabe2a96cca84b2d39c5b524af",
+      "test/test_n50_clustered_tight_r03.json": "76f3fb386850b4a32538c6894f429774be0044d612a0b8bc0d9f92ee9e217d7c",
+      "test/test_n50_clustered_tight_r04.json": "025782772691aff67edab9c2d8341def8f5b663cc3e2a4d2908a6ee3293b1aa1",
+      "test/test_n50_clustered_tight_r05.json": "076bc877322b1dae0f74d08cef66c1795b8541a482fed09df53fd87490ea705d",
+      "test/test_n50_uniform_normal_r01.json": "cb0ab8209a61edccff01bd965e6abbb55b73b7fe7a0d4326af66ad0e2ba8119a",
+      "test/test_n50_uniform_normal_r02.json": "5b761fec41b3cf4a3c421b1c8b131e0cef7abcbda8da133e01d4a60d9b27c17f",
+      "test/test_n50_uniform_normal_r03.json": "cd850687ccea385c3320b8714072f770bfaa085527207eef16f1e10945264b53",
+      "test/test_n50_uniform_normal_r04.json": "251a823cc476ee06a476cddd1c5b7bd917b33ba1ce2ee2fc52c176d31fe3b07f",
+      "test/test_n50_uniform_normal_r05.json": "3d20605fc34f83c5dc86a68e226487ba82737165fb736f5c83355cf0a8527e20",
+      "test/test_n50_uniform_tight_r01.json": "d4781601bb8b641b430f37aade3d49991a47024fd9a63c92adea8b4a5606c007",
+      "test/test_n50_uniform_tight_r02.json": "a2fca9386bf051df18ac856fa2060083cd60730c0ba65b891e03ab0192f075b3",
+      "test/test_n50_uniform_tight_r03.json": "24103e11b0a65cbe3a079b00d38d5155b75395fde51927136a91809515dfa766",
+      "test/test_n50_uniform_tight_r04.json": "25863f2acdb1983f2afdbf945dfad1dd1701edfcabd392665d27411875bd18ba",
+      "test/test_n50_uniform_tight_r05.json": "24d457aa71fde0e12ab9d13f8c41af03bfd370e10506f8989207199d896b50ae"
+    }
+  },
+  "environment": {
+    "git_sha": "f4fe56c5ac2c167046207978ef0664f43eb1f8e7",
+    "git_tracked_dirty": false,
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "project": "0.6.1",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+  }
+}

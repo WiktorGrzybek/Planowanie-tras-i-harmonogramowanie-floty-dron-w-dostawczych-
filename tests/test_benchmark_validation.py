@@ -83,7 +83,9 @@ def _setup(tmp_path, *, max_new_rows=None, progress_callback=None):
     return protocol, scenarios, output, configs, selected_path, summary
 
 
-def _validate(state, *, require_complete=True, write_report=True):
+def _validate(
+    state, *, require_complete=True, write_report=True, historical=False
+):
     protocol, scenarios, output, configs, selected_path, _summary = state
     return validate_benchmark_results(
         output,
@@ -94,6 +96,7 @@ def _validate(state, *, require_complete=True, write_report=True):
         selected_config_path=selected_path,
         require_complete=require_complete,
         write_report=write_report,
+        historical=historical,
     )
 
 
@@ -138,6 +141,131 @@ def test_benchmark_validation_report_is_deterministic(tmp_path) -> None:
     assert before == middle == after
 
 
+def test_historical_validation_ignores_current_head_and_environment(
+    tmp_path, monkeypatch
+) -> None:
+    state = _setup(tmp_path)
+    original_create_snapshot = validation_module.create_snapshot
+
+    def changed_environment(*args, **kwargs):
+        snapshot = original_create_snapshot(*args, **kwargs)
+        snapshot["environment"]["git_sha"] = "b" * 40
+        snapshot["environment"]["platform"] = "inny-system"
+        snapshot["environment"]["python"] = "9.9.9"
+        return snapshot
+
+    monkeypatch.setattr(
+        validation_module, "create_snapshot", changed_environment
+    )
+    monkeypatch.setattr(
+        validation_module, "git_commit_exists", lambda _sha: True
+    )
+
+    with pytest.raises(ResultValidationError, match="środowiskiem"):
+        _validate(state)
+    historical = _validate(
+        state, historical=True, write_report=False
+    )
+
+    assert historical.actual_rows == historical.expected_rows == 24
+    assert historical.source_commit_exists is True
+
+
+def test_historical_validation_works_without_git_and_is_read_only(
+    tmp_path, monkeypatch
+) -> None:
+    state = _setup(tmp_path)
+    report_path = state[2] / "benchmark_validation.json"
+    before = report_path.read_bytes()
+    monkeypatch.setattr(
+        validation_module, "git_commit_exists", lambda _sha: None
+    )
+
+    result = _validate(state, historical=True, write_report=False)
+
+    assert result.source_commit_exists is None
+    assert report_path.read_bytes() == before
+
+
+def test_historical_validation_requires_existing_source_commit(
+    tmp_path, monkeypatch
+) -> None:
+    state = _setup(tmp_path)
+    monkeypatch.setattr(
+        validation_module, "git_commit_exists", lambda _sha: False
+    )
+
+    with pytest.raises(ResultValidationError, match="nie istnieje"):
+        _validate(state, historical=True, write_report=False)
+
+
+def test_historical_validation_rejects_dirty_source_snapshot(
+    tmp_path, monkeypatch
+) -> None:
+    state = _setup(tmp_path)
+    monkeypatch.setattr(
+        validation_module, "git_commit_exists", lambda _sha: True
+    )
+    snapshot_path = state[2] / "run_snapshot.json"
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    snapshot["environment"]["git_tracked_dirty"] = True
+    snapshot_path.write_text(
+        json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    with pytest.raises(ResultValidationError, match="source_git_tracked_dirty"):
+        _validate(state, historical=True, write_report=False)
+
+
+def test_historical_validation_rejects_snapshot_configuration_and_hashes(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        validation_module, "git_commit_exists", lambda _sha: True
+    )
+    state = _setup(tmp_path)
+    snapshot_path = state[2] / "run_snapshot.json"
+    original = json.loads(snapshot_path.read_text(encoding="utf-8"))
+
+    invalid_configuration = json.loads(json.dumps(original))
+    invalid_configuration["configuration"]["repetitions"] = 99
+    snapshot_path.write_text(
+        json.dumps(invalid_configuration, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    with pytest.raises(ResultValidationError, match="konfiguracja historyczna"):
+        _validate(state, historical=True, write_report=False)
+
+    invalid_hash = json.loads(json.dumps(original))
+    first_path = sorted(invalid_hash["data"]["scenario_sha256"])[0]
+    invalid_hash["data"]["scenario_sha256"][first_path] = "0" * 64
+    snapshot_path.write_text(
+        json.dumps(invalid_hash, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    with pytest.raises(ResultValidationError, match="hashe scenariuszy"):
+        _validate(state, historical=True, write_report=False)
+
+
+def test_historical_validation_rejects_valid_csv_with_changed_hash(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        validation_module, "git_commit_exists", lambda _sha: True
+    )
+    state = _setup(tmp_path)
+    rows = _read_rows(state)
+    rows[0]["runtime_sec"] = str(float(rows[0]["runtime_sec"]) + 0.001)
+    _write_rows(state, rows)
+
+    with pytest.raises(ResultValidationError, match="zapisane hashe"):
+        _validate(state, historical=True, write_report=False)
+
+
 def test_partial_benchmark_has_no_final_validation_report(tmp_path) -> None:
     state = _setup(tmp_path, max_new_rows=3)
 
@@ -177,6 +305,31 @@ def test_partial_benchmark_resumes_without_duplicates(tmp_path) -> None:
     }
     assert len(rows) == len(keys) == 8
     assert not (output / "benchmark_validation.json").exists()
+
+
+def test_resume_still_rejects_changed_source_head(tmp_path, monkeypatch) -> None:
+    state = _setup(tmp_path, max_new_rows=3)
+    original_create_snapshot = experiments_module.create_snapshot
+
+    def changed_head(*args, **kwargs):
+        snapshot = original_create_snapshot(*args, **kwargs)
+        snapshot["environment"]["git_sha"] = "c" * 40
+        return snapshot
+
+    monkeypatch.setattr(experiments_module, "create_snapshot", changed_head)
+
+    with pytest.raises(ValueError, match="Snapshot danych"):
+        run_benchmark(
+            state[1],
+            state[2],
+            state[0],
+            base_objective=ObjectiveConfig(),
+            configs_by_objective=state[3],
+            split="test",
+            selected_config_path=state[4],
+        )
+
+    assert len(_read_rows(state)) == 3
 
 
 def test_max_new_rows_stops_on_row_boundary_and_can_finish(tmp_path) -> None:
@@ -446,7 +599,7 @@ def test_invalid_runtime_is_rejected(tmp_path, runtime) -> None:
     _write_rows(state, rows)
 
     with pytest.raises(ResultValidationError, match="runtime_sec"):
-        _validate(state, write_report=False)
+        _validate(state, write_report=False, historical=True)
 
 
 def test_nn_seed_or_configuration_is_rejected(tmp_path) -> None:
@@ -487,7 +640,7 @@ def test_modified_selected_config_is_rejected(tmp_path) -> None:
     )
 
     with pytest.raises(ResultValidationError, match="nie zgadzają się"):
-        _validate(state, write_report=False)
+        _validate(state, write_report=False, historical=True)
 
 
 def test_final_cli_requires_tuned_config(tmp_path, monkeypatch) -> None:

@@ -356,11 +356,18 @@ def _validate_results(args: argparse.Namespace) -> int:
         app_config.objective,
         selected_config_path=args.tuned_config,
         require_complete=True,
+        write_report=False,
+        historical=True,
     )
     print(
         f"Benchmark kompletny: {result.actual_rows}/{result.expected_rows}. "
         f"Raport: {result.report_path}"
     )
+    if result.source_commit_exists is None:
+        print(
+            "UWAGA: repozytorium Git jest niedostępne; integralność hashy "
+            "potwierdzono, ale nie można sprawdzić istnienia source commita."
+        )
     return 0
 
 

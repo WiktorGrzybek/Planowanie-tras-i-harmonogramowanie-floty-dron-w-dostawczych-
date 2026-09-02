@@ -67,7 +67,9 @@ wymaga identycznego bieżącego HEAD, systemu ani ścieżki bezwzględnej.
 
 Dla każdego z 60 scenariuszy i obu celów NN jest wykonywany raz, a GA 30 razy z
 niezależnymi, zapisanymi seedami. Powstaje 120 wierszy NN i 3600 wierszy GA,
-łącznie 3720.
+łącznie 3720. Benchmark ukończono i zamrożono na commicie źródłowym
+`f4fe56c5ac2c167046207978ef0664f43eb1f8e7` z wersją projektu `0.6.1`.
+Wszystkie rekordy są wykonalne, a liczba nieprzydzielonych dostaw wynosi 0.
 
 CLI finalnego benchmarku wymaga obu celów, 30 powtórzeń, repozytorium Git z
 prawidłowym i czystym `HEAD` oraz zwalidowanego `selected_ga_config.json`.
@@ -77,6 +79,16 @@ sekwencyjnie w partiach przez `--max-new-rows`; parametr ten nie należy do
 konfiguracji naukowej i nie zmienia kolejności ani seedów. Każdy resume
 waliduje wszystkie istniejące rekordy. Dopiero pełne 3720/3720 tworzy
 `benchmark_validation.json` z hashami CSV, snapshotu i konfiguracji.
+
+Generowanie i resume pozostają ścisłe: wymagają identycznego czystego commita,
+konfiguracji, danych, protokołu i środowiska. Po zamrożeniu wyników publiczne
+`validate-results` działa historycznie i tylko do odczytu. Nie porównuje
+bieżącego `HEAD`, platformy ani wersji Pythona ze snapshotem, ale nadal
+sprawdza wszystkie rekordy, unikalność, seedy, konfiguracje, protokół, hashe
+scenariuszy, wybraną konfigurację, CSV i snapshot, zapisany source Git SHA oraz
+`source_git_tracked_dirty=false`. Jeżeli `.git` jest dostępny, potwierdza
+istnienie commita źródłowego. W archiwum bez `.git` zgłasza brak tej jednej
+możliwości, nie pomijając żadnej kontroli integralności danych.
 
 Po nagłówku i każdym kompletnym rekordzie runner wykonuje zapis, `flush()` i
 `os.fsync()`, a dopiero potem aktualizuje checkpoint i postęp. Trwały zapis
@@ -111,12 +123,17 @@ Przekroje według rozmiaru, rozkładu przestrzennego i profilu ograniczeń są
 eksploracyjne. Ich p-value otrzymują korektę Holma w jawnych rodzinach
 porównań.
 
+Końcową analizę wykonano na komplecie 3720/3720 rekordów. Utworzyła 120 par
+scenariusz–cel, pięć tabel CSV, podsumowanie JSON, raport Markdown i sześć
+wykresów. Wyniki i ich interpretację zawiera `docs/WYNIKI_BENCHMARKU.md`.
+
 ## Artefakty
 
 Strojenie zapisuje surowe wyniki, zestawienie kandydatów, wybrane konfiguracje i
-dwa wykresy. Analiza zapisuje raport techniczny Markdown, JSON, tabele ogólne,
-czynnikowe, runtime i wykonalności oraz sześć wykresów. Wykresy mają polskie
-podpisy, jednostki km/min/s, osobne panele celów i co najmniej 220 DPI.
+dwa wykresy. Analiza zapisuje raport techniczny Markdown, JSON, pięć tabel CSV
+oraz sześć wykresów. Wykresy mają polskie podpisy, jednostki km/min/s, osobne
+panele celów i 240 DPI; wszystkie zostały sprawdzone wizualnie przed
+zamrożeniem.
 
 Przed długim uruchomieniem preflight wykonuje krótki przepływ na jednej
 instancji `n=10`, sprawdza oba cele, NN, dwa uruchomienia GA, zapis, resume,

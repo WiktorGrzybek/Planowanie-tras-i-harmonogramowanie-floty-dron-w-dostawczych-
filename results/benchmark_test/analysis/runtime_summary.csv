@@ -1,0 +1,17 @@
+scope,size,objective_metric,algorithm,runs,median_runtime_sec,q1_runtime_sec,q3_runtime_sec
+overall,,makespan,nearest_neighbor,60,0.0530071,0.004216925,0.36140215000000003
+overall,,makespan,genetic_algorithm,1800,44.73259585,5.319384725,122.03382805
+overall,,total_distance,nearest_neighbor,60,0.044985250000000004,0.003828225,0.27529685000000004
+overall,,total_distance,genetic_algorithm,1800,40.954394449999995,3.504040625,124.164122675
+size,10,makespan,nearest_neighbor,20,0.0041197000000000004,0.004003725,0.0042071750000000005
+size,10,makespan,genetic_algorithm,600,4.36619665,3.866450925,5.3171661750000005
+size,10,total_distance,nearest_neighbor,20,0.0036611,0.003318075,0.003818875
+size,10,total_distance,genetic_algorithm,600,3.0834578500000003,2.77849255,3.502475075
+size,25,makespan,nearest_neighbor,20,0.0530071,0.05171875,0.055558949999999996
+size,25,makespan,genetic_algorithm,600,44.73259585,34.017670775,50.912642399999996
+size,25,total_distance,nearest_neighbor,20,0.044985250000000004,0.040244775,0.050445325
+size,25,total_distance,genetic_algorithm,600,40.954394449999995,33.269139625,46.1167434
+size,50,makespan,nearest_neighbor,20,0.39283515,0.36297245,0.3998164
+size,50,makespan,genetic_algorithm,600,158.39542815,122.17081615000001,182.202323175
+size,50,total_distance,nearest_neighbor,20,0.33656255,0.27640095,0.370100325
+size,50,total_distance,genetic_algorithm,600,143.5717754,124.179439425,174.117009075

@@ -1,0 +1,16 @@
+{
+  "actual_rows": 3720,
+  "expected_rows": 3720,
+  "ga_repetitions": 30,
+  "ga_rows": 3600,
+  "manifest_sha256": "f93b7afc4a05e2bbc0b76f83c05ad144cfb9451b8363a2424e894214d0e1aa6f",
+  "nn_rows": 120,
+  "objectives": 2,
+  "raw_results_sha256": "d3ae109b3b412b29ef34469495ef7b10efa8897c8b741859b832b84123082a62",
+  "run_snapshot_sha256": "a17675241559c3e1ca14479b686c192f1fe49e9565c1875b82382f1adb410e66",
+  "scenarios": 60,
+  "selected_ga_config_sha256": "cfd4a5f38a08ee74c3f8b0f9b41c4c8a7da730af4e6176aac2ae2afcf643f70a",
+  "source_git_sha": "f4fe56c5ac2c167046207978ef0664f43eb1f8e7",
+  "source_git_tracked_dirty": false,
+  "status": "complete"
+}

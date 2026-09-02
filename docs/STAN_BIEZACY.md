@@ -1,66 +1,74 @@
 # Stan bieżący projektu
 
-## Wersja 0.6.1 — finalny audyt przed benchmarkiem
+## Wersja 0.7.0 — benchmark i analiza zamrożone
 
-Model badawczy, nearest neighbor, algorytm genetyczny, funkcje celu i protokół
-eksperymentu pozostają bez zmian. Siatka nadal obejmuje sześciu kandydatów,
-pięć powtórzeń, oba cele i wyłącznie 24 scenariusze splitu `tuning`.
+Model badawczy, nearest neighbor, algorytm genetyczny, dekoder, funkcje celu,
+seedy, generator i protokół eksperymentu pozostają bez zmian. Benchmark
+wygenerowała wersja `0.6.1` na czystym commicie źródłowym
+`f4fe56c5ac2c167046207978ef0664f43eb1f8e7`. Wersja `0.7.0` obejmuje wyłącznie
+historyczną walidację, testy integralności, dokumentację i polskie etykiety
+wykresów.
 
-Strojenie zakończono wynikiem 1440/1440: 24 scenariusze, dwa cele, sześciu
-kandydatów i pięć powtórzeń. Wszystkie uruchomienia były wykonalne. Wybrano
-`candidate_05` dla `makespan` i `candidate_03` dla `total_distance`. Split
-`test` nie został wykorzystany do strojenia. Wyniki, snapshot, konfiguracje,
-tabele i dwa wykresy są zamrożone w `results/tuning`, a ich audyt opisuje
-`docs/WYNIKI_STROJENIA.md`.
+## Ukończone badania
 
-Infrastruktura długich uruchomień obejmuje:
+Strojenie zakończono wynikiem 1440/1440 wyłącznie na 24 scenariuszach splitu
+`tuning`. Wybrano `candidate_05` dla `makespan` i `candidate_03` dla
+`total_distance`. Split `test` nie uczestniczył w żadnej decyzji strojenia.
 
-- wspólny, testowalny callback postępu dla `tune` i `benchmark`,
-- komunikat startowy z istniejącymi i oczekiwanymi wierszami,
-- jeden wpis po każdym ukończonym uruchomieniu z procentem, czasem i ETA,
-- trwały zapis `flush + fsync` po nagłówku i każdym kompletnym rekordzie CSV,
-  wykonywany poza pomiarem `runtime_sec`,
-- czytelną obsługę `Ctrl+C` z kodem 130,
-- wykrywanie duplikatów zamiast maskowania ich konwersją do `set`,
-- `git_tracked_dirty` w snapshotach, obejmujące tracked i staged względem
-  `HEAD`, ale ignorujące pliki nieśledzone,
-- blokadę CLI dla `tune` i benchmarku splitu `test`, gdy Git lub prawidłowy
-  `HEAD` są niedostępne albo śledzony kod jest zmieniony,
-- ścisłą walidację każdego istniejącego rekordu przed resume,
-- historyczny audyt `validate-tuning`, który nie zależy od bieżącego HEAD ani
-  systemu, ale sprawdza source commit, dane i hashe artefaktów,
-- tworzenie wybranych konfiguracji, tabel i wykresów dopiero po kompletnych
-  1440 wierszach,
-- publiczne polecenie `validate-results` potwierdzające wyłącznie kompletny
-  benchmark; częściowe rekordy są walidowane wewnętrznie przed resume,
-- `--max-new-rows` do sekwencyjnego wykonywania benchmarku partiami,
-- automatyczny raport `benchmark_validation.json` dopiero po 3720/3720,
-- blokadę końcowej analizy przed pełną walidacją i zgodnością SHA-256.
+Końcowy benchmark obejmuje:
 
-Następną ręczną operacją jest benchmark testowy: 60 scenariuszy × dwa cele ×
-(jeden NN + 30 GA), czyli 3720 wierszy. Szacowany czas na tym komputerze to
-około 64 godziny. Benchmark nie został jeszcze uruchomiony i może być
-wykonywany partiami z resume. Analiza końcowa jest zabroniona przed pełną
-walidacją 3720/3720.
+- 60 scenariuszy splitu `test`,
+- oba cele: `makespan` i `total_distance`,
+- 120 uruchomień nearest neighbor,
+- 3600 uruchomień algorytmu genetycznego,
+- 3720/3720 poprawnie zwalidowanych rekordów,
+- 100% wykonalności obu algorytmów i 0 nieprzydzielonych dostaw.
 
-Przed każdą sesją należy aktywować niezmienione `.venv`, sprawdzić czysty
-`HEAD`, podłączyć zasilacz, wyłączyć usypianie i hibernację, nie edytować
-śledzonych plików i utrzymać wykonanie sekwencyjne. Zalecane są partie po 200
-nowych rekordów uruchamiane tą samą, niezmienioną komendą. Nie wolno zmieniać
-Pythona ani
-zależności pomiędzy sesjami. Po partii należy skopiować `raw_results.csv` i
-`run_snapshot.json` bez modyfikowania oryginałów. Początkowe ETA może być
-niestabilne do czasu ukończenia kilku uruchomień GA.
+Suma zapisanych czasów obliczeń wyniosła około 65 godzin i 32 minuty. Surowe
+wyniki, snapshot i deterministyczny raport integralności są zamrożone w
+`results/benchmark_test` i nie powinny być ponownie generowane ani edytowane.
 
-`results/baseline`, `results/demo_distance`, `results/demo_makespan` i
-`results/preflight` pozostają materiałami kontrolnymi i diagnostycznymi, nie
-wynikami końcowymi.
+## Wyniki końcowej analizy
 
-## Dokumentacja pracy
+Analiza jest końcowa, kompletna i pozbawiona ostrzeżeń o niepełnych danych.
+Agreguje medianą 30 wyników GA przed sparowaniem z pojedynczym wynikiem NN,
+tworząc 120 par scenariusz–cel.
 
-Właściwa praca powstanie później w LaTeX-u. Źródłem będą pliki `.tex`,
+- Dla makespanu mediana poprawy GA wynosi 14,19%, mediana różnicy 9,87 min,
+  p po korekcie Holma 3,79e-11, a korelacja rangowo-biseryjna 0,997. GA
+  wygrywa dla wszystkich rozmiarów.
+- Dla dystansu mediana poprawy wynosi 6,58%, ale p=0,373 nie potwierdza
+  ogólnej statystycznie istotnej przewagi GA. GA uzyskuje krótszy dystans dla
+  10 i 25 dostaw, natomiast dla 50 dostaw NN jest lepszy, a mediana poprawy
+  GA wynosi -8,74%.
+- Typowe uruchomienie GA jest około 800–900 razy wolniejsze od NN.
+
+Pełna interpretacja, wyniki czynnikowe i hashe znajdują się w
+`docs/WYNIKI_BENCHMARKU.md`. Pięć tabel CSV, JSON, raport automatyczny i sześć
+sprawdzonych wizualnie wykresów znajdują się w
+`results/benchmark_test/analysis`.
+
+## Walidacja i odtwarzalność
+
+Generowanie benchmarku i resume nadal wymagają tego samego czystego commita,
+protokołu, danych, konfiguracji i środowiska. Publiczne `validate-results`
+działa historycznie i tylko do odczytu: sprawdza 3720/3720 rekordów, schemat,
+wartości, unikalność, seedy, GA, protokół, hashe scenariuszy i konfiguracji,
+hash CSV, hash snapshotu, source Git SHA oraz
+`source_git_tracked_dirty=false`. Bieżący `HEAD`, platforma i Python nie
+unieważniają prawidłowo zamrożonego benchmarku. Bez `.git` wszystkie kontrole
+integralności nadal działają, a brak możliwości potwierdzenia istnienia
+commita jest zgłaszany jawnie.
+
+## Następny etap
+
+Następną pracą jest przygotowanie właściwej pracy inżynierskiej w LaTeX-u.
+Katalog `thesis/` nie został jeszcze utworzony. Źródłem będą pliki `.tex`,
 bibliografia znajdzie się w `.bib`, wykresy i diagramy będą dołączane jako
-grafiki, a rezultatem będzie również skompilowany PDF. Katalog `thesis/`
-zostanie utworzony dopiero po zakończeniu kodu, benchmarku i analizy, zgodnie z
-oficjalnym szablonem lub wymaganiami uczelni. Obecny DOCX pozostaje metryczką
-tematu i materiałem źródłowym, a nie szablonem pracy.
+grafiki, a rezultatem będzie skompilowany PDF. Struktura zostanie dopasowana
+do oficjalnego szablonu lub wymagań uczelni. Obecny DOCX pozostaje wyłącznie
+metryczką tematu i materiałem źródłowym, a nie szablonem pracy.
+
+Pełnego benchmarku ani strojenia nie należy uruchamiać ponownie bez wyraźnego,
+naukowo uzasadnionego powodu. Nie wolno optymalizować algorytmów po poznaniu
+wyników testowych w ramach tego samego badania.

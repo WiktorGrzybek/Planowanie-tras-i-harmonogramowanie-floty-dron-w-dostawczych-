@@ -11,7 +11,11 @@ from .algorithms import GeneticAlgorithmConfig
 from .configuration import ExperimentProtocol
 from .integrity import sha256_file, validated_scenario_paths
 from .objective import ObjectiveConfig
-from .reproducibility import comparable_snapshot, create_snapshot
+from .reproducibility import (
+    comparable_snapshot,
+    create_snapshot,
+    git_commit_exists,
+)
 from .scenario_io import load_scenario
 
 
@@ -27,6 +31,7 @@ class ResultValidation:
     runtimes: list[float]
     report_path: Path | None
     report: dict[str, Any] | None
+    source_commit_exists: bool | None = None
 
 
 def _objective_dict(objective: ObjectiveConfig) -> dict[str, object]:
@@ -81,6 +86,55 @@ def _as_nonnegative_int(
     return value
 
 
+def _validate_historical_snapshot(
+    snapshot: dict[str, Any],
+    snapshot_path: Path,
+    *,
+    expected_configuration: dict[str, Any],
+    manifest_sha256: str,
+    scenario_paths: list[Path],
+    scenario_root: Path,
+) -> bool | None:
+    configuration = snapshot.get("configuration")
+    data = snapshot.get("data")
+    environment = snapshot.get("environment")
+    if not all(
+        isinstance(value, dict)
+        for value in (configuration, data, environment)
+    ):
+        raise ResultValidationError(f"{snapshot_path}: niepełny snapshot.")
+    if configuration != expected_configuration:
+        raise ResultValidationError(
+            f"{snapshot_path}: konfiguracja historyczna nie zgadza się "
+            "z protokołem i zamrożonym GA."
+        )
+    expected_hashes = {
+        path.relative_to(scenario_root).as_posix(): sha256_file(path)
+        for path in scenario_paths
+    }
+    if data.get("manifest_sha256") != manifest_sha256:
+        raise ResultValidationError(
+            f"{snapshot_path}: niezgodny hash manifestu."
+        )
+    if data.get("scenario_sha256") != dict(sorted(expected_hashes.items())):
+        raise ResultValidationError(
+            f"{snapshot_path}: niezgodne hashe scenariuszy testowych."
+        )
+    source_sha = environment.get("git_sha")
+    if not isinstance(source_sha, str) or not source_sha:
+        raise ResultValidationError(f"{snapshot_path}: brak source Git SHA.")
+    if environment.get("git_tracked_dirty") is not False:
+        raise ResultValidationError(
+            f"{snapshot_path}: source_git_tracked_dirty musi być false."
+        )
+    commit_exists = git_commit_exists(source_sha)
+    if commit_exists is False:
+        raise ResultValidationError(
+            f"{snapshot_path}: commit źródłowy {source_sha} nie istnieje."
+        )
+    return commit_exists
+
+
 def validate_benchmark_results(
     output_directory: str | Path,
     scenario_directory: str | Path,
@@ -91,6 +145,7 @@ def validate_benchmark_results(
     selected_config_path: str | Path | None,
     require_complete: bool,
     write_report: bool = True,
+    historical: bool = False,
 ) -> ResultValidation:
     from .experiments import RESULT_FIELDS
 
@@ -146,20 +201,31 @@ def validate_benchmark_results(
         },
         "repetitions": protocol.ga_repetitions,
     }
-    expected_snapshot = create_snapshot(
-        configuration=expected_configuration,
-        report=validation,
-        scenario_paths=scenario_paths,
-    )
-    if comparable_snapshot(snapshot) != comparable_snapshot(expected_snapshot):
-        raise ResultValidationError(
-            "run_snapshot.json nie zgadza się z protokołem, danymi, "
-            "konfiguracją, commitem albo środowiskiem."
+    source_commit_exists = None
+    if historical:
+        source_commit_exists = _validate_historical_snapshot(
+            snapshot,
+            snapshot_path,
+            expected_configuration=expected_configuration,
+            manifest_sha256=validation.manifest_sha256,
+            scenario_paths=scenario_paths,
+            scenario_root=validation.root,
         )
-    if snapshot.get("environment", {}).get("git_tracked_dirty") is not False:
-        raise ResultValidationError(
-            "Finalny benchmark wymaga source_git_tracked_dirty=false."
+    else:
+        expected_snapshot = create_snapshot(
+            configuration=expected_configuration,
+            report=validation,
+            scenario_paths=scenario_paths,
         )
+        if comparable_snapshot(snapshot) != comparable_snapshot(expected_snapshot):
+            raise ResultValidationError(
+                "run_snapshot.json nie zgadza się z protokołem, danymi, "
+                "konfiguracją, commitem albo środowiskiem."
+            )
+        if snapshot.get("environment", {}).get("git_tracked_dirty") is not False:
+            raise ResultValidationError(
+                "Finalny benchmark wymaga source_git_tracked_dirty=false."
+            )
     hashes = snapshot.get("data", {}).get("scenario_sha256", {})
     if len(hashes) != len(scenarios) or any(
         not str(path).startswith("test/") for path in hashes
@@ -381,7 +447,7 @@ def validate_benchmark_results(
 
     report_path = None
     report = None
-    if require_complete and write_report:
+    if require_complete:
         report = {
             "status": "complete",
             "expected_rows": expected_rows,
@@ -399,11 +465,33 @@ def validate_benchmark_results(
             "source_git_tracked_dirty": snapshot["environment"]["git_tracked_dirty"],
         }
         report_path = output_root / "benchmark_validation.json"
-        with report_path.open("w", encoding="utf-8", newline="\n") as handle:
-            json.dump(report, handle, ensure_ascii=False, indent=2, sort_keys=True)
-            handle.write("\n")
+        if report_path.is_file():
+            try:
+                stored_report = json.loads(report_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as error:
+                raise ResultValidationError(
+                    f"{report_path}: niepoprawny raport walidacji."
+                ) from error
+            if stored_report != report:
+                raise ResultValidationError(
+                    f"{report_path}: zapisane hashe lub liczebności są niezgodne."
+                )
+        elif write_report:
+            with report_path.open("w", encoding="utf-8", newline="\n") as handle:
+                json.dump(report, handle, ensure_ascii=False, indent=2, sort_keys=True)
+                handle.write("\n")
+        else:
+            raise ResultValidationError(
+                f"{report_path}: brak raportu kompletnego benchmarku."
+            )
     return ResultValidation(
-        expected_rows, actual_rows, completed, runtimes, report_path, report
+        expected_rows,
+        actual_rows,
+        completed,
+        runtimes,
+        report_path,
+        report,
+        source_commit_exists,
     )
 
 
