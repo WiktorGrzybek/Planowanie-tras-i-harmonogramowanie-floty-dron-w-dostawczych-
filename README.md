@@ -190,6 +190,8 @@ systemu operacyjnego lub wersji Pythona nie unieważnia gotowego wyniku. Gdy
 repozytorium `.git` nie jest dostępne, walidator nadal wykonuje wszystkie
 kontrole integralności i jawnie zgłasza, że nie mógł potwierdzić istnienia
 commita. Ścisłe wymagania generowania i resume pozostają bez zmian.
+Pełny zestaw testów i historyczną walidację sprawdzono również w rzeczywistym
+archiwum `git archive`, rozpakowanym bez katalogu `.git`.
 
 Analizę można odtworzyć bez ponownego wykonywania algorytmów:
 

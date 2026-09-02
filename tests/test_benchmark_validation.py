@@ -18,17 +18,26 @@ from drone_fleet_sim.objective import ObjectiveConfig
 from test_generation import tiny_protocol
 
 
+TEST_GIT_SHA = "a" * 40
+
+
 @pytest.fixture(autouse=True)
 def clean_test_snapshots(monkeypatch):
     original = experiments_module.create_snapshot
 
     def create_clean_snapshot(*args, **kwargs):
         snapshot = original(*args, **kwargs)
+        snapshot["environment"]["git_sha"] = TEST_GIT_SHA
         snapshot["environment"]["git_tracked_dirty"] = False
         return snapshot
 
     monkeypatch.setattr(experiments_module, "create_snapshot", create_clean_snapshot)
     monkeypatch.setattr(validation_module, "create_snapshot", create_clean_snapshot)
+    monkeypatch.setattr(
+        validation_module,
+        "git_commit_exists",
+        lambda sha: sha == TEST_GIT_SHA,
+    )
 
 
 def _configs():
