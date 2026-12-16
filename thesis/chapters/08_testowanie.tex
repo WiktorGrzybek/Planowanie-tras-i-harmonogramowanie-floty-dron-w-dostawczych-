@@ -1,0 +1,120 @@
+\chapter{Testowanie i wiarygodność}
+
+\section{Testy automatyczne}
+
+Testy jednostkowe sprawdzają
+geometrię, ograniczenia i operatory GA. Testy integracyjne obejmują wczytanie
+scenariusza, uruchomienie algorytmu, zapis wyniku i jego ponowny odczyt. Osobne
+przypadki kontrolują generator, ziarna, wznawianie obliczeń, ranking strojenia i
+analizę statystyczną.
+
+W wersji 0.8.0 sprawdzono 128 przypadków. Nowe testy porównują wyniki planera
+z bezpośrednim wywołaniem obu metod i kontrolują ponowne wykorzystanie
+obliczeń misji. Dodatkowo w działającej przeglądarce odtworzono przykład
+z punktu~\ref{sec:planer}: po zwiększeniu masy P01 program zgłosił
+brak przydziału, a po zwiększeniu udźwigu D1 dostawa znów stała się wykonalna.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Główne obszary testów}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule Obszar & Przykładowe własności \\ \midrule
+    Model & odległość, zasięg, udźwig, liczba dostaw i unikalność przypisań \\
+    Algorytmy & deterministyczność NN, dekoder, OX, mutacje i wcześniejsze zatrzymanie \\
+    Eksperyment & ziarna, kompletność, trwały zapis, wznowienie i odrzucanie duplikatów \\
+    Analiza & agregacja 30 prób, parowanie, Wilcoxon, korekta Holma i pliki wynikowe \\
+    \bottomrule
+  \end{tabularx}
+\zrodlo{Opracowanie własne.}
+\end{table}
+
+\section{Kontrola po przyspieszeniu obliczeń}
+
+Wiele rozważanych planów różni się tylko ostatnią wizytą jednego drona.
+W wersji 0.8.0 program przechowuje wyniki dla maksymalnie 2048 ostatnio
+używanych misji i 1024 harmonogramów pojedynczych dronów. Może dzięki temu
+pominąć powtarzające się obliczenia dla pozostałej części floty.
+
+Kontrolę wykonano na scenariuszu demonstracyjnym \texttt{medium.json}
+(18 dostaw, 4 drony), w Pythonie 3.12. Punktem odniesienia był kod z rewizji \texttt{5ae7ab7}. Dla GA przyjęto 14 osobników,
+limit 8 pokoleń i ziarno 42. Po rozgrzewce obliczono medianę pięciu
+czasów dla każdego wariantu. Porównano również pełne zwrócone rozwiązania,
+a dla GA także historie ocen w kolejnych pokoleniach. Zawartość wyników
+przed zmianą i po niej była zgodna.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Mediana czasu planowania przed optymalizacją i po niej}
+  \label{tab:buforowanie}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule Cel & Metoda & Przed zmianą [ms] & Po zmianie [ms] \\ \midrule
+    Łączny dystans & NN & 20,68 & 7,59 \\
+    Łączny dystans & GA & 217,21 & 100,18 \\
+    Czas zakończenia & NN & 24,70 & 8,88 \\
+    Czas zakończenia & GA & 244,62 & 154,95 \\ \bottomrule
+  \end{tabular}
+  \zrodlo{Pomiar własny na scenariuszu demonstracyjnym.}
+\end{table}
+
+Na tej mapie mediana czasu obliczeń NN przy optymalizacji czasu zakończenia
+spadła z 24,70 do 8,88~ms. W obu metodach pominięto próby dodania paczki
+do misji, która osiągnęła już limit dostaw. Nadal można rozpocząć nową
+misję. GA kończy obliczenia bez tworzenia populacji, której nie zdążyłby ocenić.
+
+W osobnej próbie na tej samej mapie sprawdzono koszt przechowywania
+harmonogramów GA. Użyto ustawień planera (24 osobniki, do 35 pokoleń,
+ziarno 42). Moduł \texttt{tracemalloc} mierzył szczytową wielkość pamięci
+śledzonej przez Pythona podczas jednego wywołania. Po zastąpieniu pełnych
+planów w słowniku samymi ocenami i wprowadzeniu opisanych uproszczeń
+wynik spadł z 4,00 do 2,14~MB dla celu czasowego i z 4,58 do 2,24~MB
+dla dystansu. Punktem odniesienia była tutaj wersja z pamięcią podręczną
+misji, która zachowywała jeszcze wszystkie plany. Pomiar nie obejmuje
+całej pamięci procesu. Obie kontrole dotyczą przykładu demonstracyjnego
+i nie zmieniają wyników badania z wersji 0.6.1.
+
+\section{Walidacja danych i wyników}
+
+Test sprawdza zachowanie kodu na przygotowanym przykładzie. Walidator bada
+natomiast konkretny zbiór danych lub wynik eksperymentu. Do weryfikacji służą trzy polecenia.
+
+\begin{itemize}[leftmargin=1.8em,itemsep=0.2em]
+  \item \path{validate-benchmark} sprawdza 24 scenariusze strojenia i 60 testowych;
+  \item \path{validate-tuning} wymaga 1440 poprawnych rekordów;
+  \item \path{validate-results} wymaga 3720 rekordów końcowego benchmarku.
+\end{itemize}
+
+Kontrole obejmują schemat, wartości, unikalność kluczy, ziarna, konfiguracje i
+skróty SHA-256. Walidacja historyczna nie wymaga identycznego bieżącego systemu
+ani commita, ponieważ dokumentację można dodać już po eksperymencie. Nadal
+sprawdza zapisany commit źródłowy i informację, że podczas obliczeń śledzone
+pliki nie były zmodyfikowane.
+
+Końcowa analiza przyjmuje dane dopiero po potwierdzeniu kompletności. Dla
+każdej pary scenariusz--cel wymaga jednego wyniku NN i trzydziestu wyników GA.
+Tryb dopuszczający dane niepełne służy wyłącznie diagnostyce i oznacza raport
+jako niekońcowy.
+
+\section{Integralność i przenośność}
+
+Zgodnie z zasadami odtwarzalnych badań obliczeniowych \cite{ref19}
+wersję kodu i dane wykorzystane w eksperymencie zapisano razem z wynikami.
+Skróty SHA-256 wiążą surowy plik CSV, migawkę eksperymentu, raport walidacji, manifest i
+konfigurację GA z dokładną zawartością. Chroni to przed przypadkową zamianą
+pliku o tej samej nazwie.
+
+W archiwum bez \path{.git} walidator nie może potwierdzić, czy zapisany commit
+istnieje, ale nadal sprawdza jego format, wszystkie dane, ziarna i skróty. Ta
+różnica nie osłabia warunków tworzenia ani wznawiania wyników, które wymagają
+czystego repozytorium i zgodnego środowiska.
+
+\section{Ograniczenia wiarygodności}
+
+Najważniejszym zabezpieczeniem wewnętrznym jest rozdzielenie zbioru strojenia
+od testu. Możliwy pozostaje jednak błąd we wspólnym ewaluatorze lub wpływ
+konkretnego dekodera. Ryzyko ograniczają testy znanych przykładów i ponowne
+wyliczanie metryk, lecz testy nie dowodzą braku każdego błędu.
+
+Badanie obejmuje syntetyczne mapy z jednym magazynem i najwyżej 50 dostawami.
+Wykonalność oznacza spełnienie ograniczeń symulatora. Dystans nie wystarcza
+do oszacowania zużycia energii, a model pomija wiatr i przeszkody.
+Przeniesienie wyników na rzeczywiste loty wymagałoby odrębnej weryfikacji.

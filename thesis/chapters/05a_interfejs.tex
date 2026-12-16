@@ -1,0 +1,113 @@
+\section{Interaktywny planer dostaw}
+\label{sec:planer}
+
+Który plan wybrać, jeżeli zależy nam na tym, żeby ostatni dron wrócił jak najwcześniej?
+Lokalny planer Lotnia pozwala odpowiedzieć na to pytanie dla konkretnego zestawu paczek.
+Użytkownik może zmienić położenie odbiorcy albo udźwig drona, ponowić obliczenie
+i zobaczyć, komu przypadła dostawa. Program uruchamia się poleceniem
+\texttt{python run\_demo.py gui}. Edycja odbywa się w przeglądarce,
+a obie metody obliczają plan w tym samym lokalnym programie w Pythonie.
+
+\paragraph{Od scenariusza do planu.}
+Przykład początkowy obejmuje osiem dostaw i trzy drony. Po wybraniu
+celu „Czas zakończenia floty” i przycisku „Wyznacz trasy” pojawiają się dwa rozwiązania.
+Przełączniki NN i GA pokazują na tej samej mapie trasę odpowiedniej metody.
+Romb oznacza magazyn, punkty oznaczają dostawy, a kolor linii wskazuje drona.
+Po kliknięciu punktu można zmienić jego współrzędne, masę paczki lub czas obsługi.
+Opcja „Dodaj na mapie” pozwala wskazać nowe miejsce dostawy.
+W zakładce „Flota” można odczytać i zmienić między innymi prędkość,
+udźwig, zasięg i najwcześniejszą chwilę startu. Po edycji trzeba ponownie
+wyznaczyć trasy. Własny scenariusz można zapisać do pliku JSON i otworzyć ponownie bez ręcznego wprowadzania danych.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/gui_plan.png}
+  \caption[Mapa dostaw w planerze Lotnia]{Mapa planera po porównaniu NN i GA dla ośmiu dostaw. Kolory tras odpowiadają dronom w panelu floty.}
+  \label{fig:gui-plan}
+  \zrodlo{Zrzut z aplikacji własnej.}
+\end{figure}
+
+\paragraph{Jak odczytać czas.}
+Mapa pokazuje, dokąd leci dron. Zakładka „Harmonogram” odpowiada na drugie pytanie:
+kiedy ostatni dron wróci do magazynu? Każdy dron ma osobny wiersz na wspólnej osi czasu.
+Położenie początku paska wskazuje start misji, a jego koniec oznacza powrót do magazynu.
+Jeżeli ten sam dron wylatuje ponownie, odcinek między misjami oznacza przygotowanie do startu.
+O wartości makespanu decyduje pasek kończący się najpóźniej. W tabeli pod harmonogramem
+łatwo odróżnić ten symulowany czas w minutach od czasu obliczeń programu w sekundach.
+W przykładzie z ziarnem 42 obie metody wykonują po trzy misje.
+W planie NN ostatni dron wraca po 27,29~min, a w planie GA po 22,86~min.
+Zmiana kolejności i przydziału skraca więc pracę floty o 4,44~min
+(różnica przed zaokrągleniem). Na rysunku~\ref{fig:gui-harmonogram}
+można wskazać konkretny lot, który wyznacza ten czas.
+
+\nopagebreak[1]W rozwiązaniu NN najpóźniej wraca D2. Odwiedza kolejno P07, P06 i P05.
+W planie GA szybszy D3 obsługuje P07 i P08 na południu mapy. D2 obsługuje wtedy tylko P05 i P06. Najpóźniej
+wraca już D1, po wizycie w czterech punktach. Jego trasa ma
+14,14~km. Przy prędkości 45~km/h sam lot zajmuje 18,86~min,
+a obsługa czterech paczek kolejne 4~min. Otrzymujemy zatem 22,86~min.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/gui_harmonogram.png}
+  \caption[Harmonogram i porównanie planów]{Harmonogram dla wybranego algorytmu oraz porównanie obu planów. Pod każdym paskiem podano czasy i kolejność odwiedzanych punktów.}
+  \label{fig:gui-harmonogram}
+  \zrodlo{Zrzut z aplikacji własnej.}
+\end{figure}
+
+\paragraph{Co zmienia wybór celu.}
+Tabela~\ref{tab:planer-dwa-cele} przedstawia wynik na tej samej mapie
+po zmianie tylko jednej opcji w formularzu. Po wybraniu dystansu
+obie metody dzielą dostawy na dwie pętle i zostawiają D3 w magazynie.
+Dla jednej z pętli odwrócenie kierunku lotu nie zmienia jej długości.
+Przydział pętli do drona ma jednak znaczenie dla czasu powrotu, bo
+D1 leci szybciej niż D2. Stąd ten sam dystans może oznaczać dwa
+różne czasy zakończenia.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Wpływ wyboru celu na przykładzie ośmiu dostaw}
+  \label{tab:planer-dwa-cele}
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule Wybrany cel & Metoda & Misje & Dystans [km] & Koniec [min] \\ \midrule
+    Czas zakończenia & NN & 3 & 42,65 & 27,29 \\
+    Czas zakończenia & GA & 3 & 40,14 & 22,86 \\
+    Łączny dystans & NN & 2 & 37,65 & 36,73 \\
+    Łączny dystans & GA & 2 & 37,65 & 33,11 \\ \bottomrule
+  \end{tabular}
+  \zrodlo{Obliczenia własne dla scenariusza \texttt{small.json}, wersja 0.8.0, ziarno GA 42.}
+\end{table}
+
+\paragraph{Przekroczenie udźwigu.}
+W początkowym scenariuszu największy udźwig wynosi 3,2~kg.
+Po zmianie masy dostawy P01 z 0,8 na 4~kg żaden z trzech dronów nie może jej zabrać.
+Po ponownym obliczeniu program wyróżnia P01 na czerwono. Pod tabelą
+wyjaśnia, że masa paczki przekracza udźwig każdego drona. Dla każdej
+pominiętej dostawy program sprawdza osobny lot z powrotem do magazynu.
+Może więc odróżnić przekroczenie udźwigu od braku zasięgu oraz rozpoznać
+sytuację, w której jeden dron ma wystarczający zasięg, a drugi udźwig,
+lecz żaden nie spełnia obu warunków. Do porównania jakości tras trzeba
+najpierw uzyskać dwa kompletne plany.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.61\linewidth]{figures/gui_paczka.png}
+  \caption[Edycja masy dostawy]{Zmiana masy P01 w formularzu dostawy. Współrzędne i czas obsługi pozostają takie jak w scenariuszu początkowym.}
+  \label{fig:gui-paczka}
+  \zrodlo{Zrzut z aplikacji własnej.}
+\end{figure}
+
+Ten sam przykład pozwala odróżnić błąd danych od braku wykonalnego planu.
+Ujemna masa nie opisuje przesyłki i formularz odrzuca ją przed obliczeniem.
+Masa 4~kg jest poprawną daną, lecz dla bieżącej floty taki ładunek jest
+za ciężki. Po zwiększeniu udźwigu D1 do 5~kg i ponownym obliczeniu
+dostawa może zostać przydzielona. Zmiana samego ziarna GA nie zwiększy
+udźwigu żadnego drona.
+
+\paragraph{Granice demonstracji.}
+Planer pozwala edytować do 30 dostaw i 8 dronów. Aby porównanie można było
+pokazać na zajęciach, demonstracyjny GA używa populacji 24 osobników,
+stosuje mutację z prawdopodobieństwem 0,25, wykonuje do 35 pokoleń i może zakończyć pracę po 12 pokoleniach bez poprawy.
+To samo ziarno i te same dane odtwarzają wybory losowe GA.
+Wyniki pokazane na ekranie dotyczą pojedynczego scenariusza i wybranego ziarna.
+Podstawą wniosków badawczych jest osobny eksperyment na 60 scenariuszach testowych
+opisany w dalszej części pracy.

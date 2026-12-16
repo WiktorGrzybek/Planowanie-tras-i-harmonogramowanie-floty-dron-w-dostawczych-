@@ -1,50 +1,49 @@
-# Planowanie tras i harmonogramowanie floty dronów dostawczych
+# Planowanie tras i harmonogramowanie floty dronów
 
-Projekt pracy inżynierskiej Wiktora Grzybowskiego: symulacyjne porównanie
-algorytmu nearest neighbor i prostego algorytmu genetycznego w statycznym,
-deterministycznym problemie dostaw. Aktualna wersja pakietu to `0.7.0`.
+[Praca inżynierska (PDF)](thesis/main.pdf) · [Prezentacja (PPTX)](presentation/seminarium_drony.pptx) · [Wyniki badań](docs/WYNIKI_BENCHMARKU.md) · [Źródła LaTeX](thesis/README.md)
 
-## Zakres projektu
+Projekt pracy inżynierskiej Wiktora Grzybowskiego. Program porównuje dwie
+metody planowania dostaw wykonywanych przez niewielką, heterogeniczną flotę
+dronów:
 
-Model wykorzystuje euklidesową mapę 2D, jeden wspólny magazyn i niewielką,
-heterogeniczną flotę. Dostawa ma identyfikator, współrzędne, masę oraz czas
-obsługi. Dron ma prędkość, zasięg, udźwig, limit dostaw, czas dostępności i
-`turnaround_time_min`. Jedna misja może zawierać wiele dostaw, jeden dron może
-wykonać wiele kolejnych misji, a każda misja wraca do magazynu. Każda dostawa
-ma zostać przydzielona dokładnie raz.
+- **NN** — szybka i deterministyczna heurystyka najbliższego sąsiada,
+- **GA** — algorytm genetyczny, który przeszukuje wiele kolejności dostaw.
 
-Rozwiązanie ma strukturę `TripPlan -> DroneSchedule -> Solution`. Nearest
-neighbor stanowi szybki baseline, a algorytm genetyczny jest metodą
-ulepszającą. Oba algorytmy są badane osobno dla:
+Obie metody korzystają z tego samego modelu misji, sprawdzania ograniczeń
+i sposobu obliczania metryk. Badanie rozpatruje osobno:
 
-- `total_distance` — łącznego dystansu wszystkich misji w km,
-- `makespan` — czasu zakończenia całego harmonogramu w min.
+- `total_distance` — łączną długość wszystkich misji w kilometrach,
+- `makespan` — czas zakończenia ostatniej misji w minutach.
 
-Kilometry i minuty nie są łączone w arbitralną sumę. `empty_distance_km` jest
-metryką dodatkową i nie jest ponownie dodawany do pełnego dystansu. Raportowane
-są też wykonalność, liczba misji i czas obliczeń. Pole `priority` pozostaje w
-danych, lecz nie wpływa na główne porównanie NN–GA.
+Repozytorium zawiera kod, testy, scenariusze, zamrożone wyniki eksperymentu,
+pracę w LaTeX-u i prezentację seminaryjną. Lokalny planer Lotnia jest częścią
+wersji `0.8.0`. Wyniki badawcze pochodzą z wersji `0.6.1`.
 
-Projekt obsługuje scenariusze JSON, bazę SQLite, wizualizacje tras i
-harmonogramów, deterministyczny generator benchmarku, strojenie GA, wznawialny
-runner oraz analizę statystyczną.
+## Uruchomienie w pięć minut
 
-Poza zakresem głównej wersji pozostają: szczegółowy model energii, pogoda i
-wiatr, przeszkody i kolizje, strefy zakazu lotów, rzeczywiste mapy i GPS, okna
-czasowe, dynamiczne zamówienia, uczenie maszynowe, GUI i loty rzeczywistych
-dronów. Są to wyłącznie możliwe przyszłe rozszerzenia.
+Wymagany jest Python 3.11 lub nowszy. Poniższe kroki uruchamiają krótką
+demonstrację. Nie wykonują ponownie wielogodzinnego strojenia ani benchmarku.
 
-## Instalacja
+### 1. Pobierz projekt
 
-Wymagany jest Python 3.11 lub nowszy.
+Na GitHubie wybierz **Code → Download ZIP** i rozpakuj pobrany plik.
+Otwórz terminal w folderze zawierającym `run_demo.py` i `pyproject.toml`.
+
+Jeśli masz zainstalowany Git, możesz od razu pobrać projekt z historią
+eksperymentu i wejść do jego katalogu.
+
+```text
+git clone https://github.com/WiktorGrzybek/Planowanie-tras-i-harmonogramowanie-floty-dron-w-dostawczych-.git inzynierka
+cd inzynierka
+```
+
+### 2. Utwórz środowisko
 
 PowerShell:
 
 ```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
 ```
 
 CMD:
@@ -52,217 +51,212 @@ CMD:
 ```bat
 py -3.11 -m venv .venv
 call .venv\Scripts\activate.bat
+```
+
+Linux lub macOS:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Zainstaluj zależności i sprawdź projekt
+
+```text
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
-```
-
-Testy i kontrola składni:
-
-```powershell
 python -m pytest -q
-python -m compileall -q src tests
 ```
 
-## Demonstracje
+### 4. Otwórz planer i wyznacz pierwsze trasy
 
-```powershell
-python run_demo.py run data/scenarios/medium.json --algorithm both `
-  --objective total_distance --output results/demo_distance
-
-python run_demo.py run data/scenarios/medium.json --algorithm both `
-  --objective makespan --output results/demo_makespan
+```text
+python run_demo.py gui
 ```
 
-Katalog demonstracji zawiera pliki JSON rozwiązań, mapy tras, wykresy
-harmonogramów, zbieżność GA i `comparison.csv`. Demonstracje są
-deterministyczne dla seeda 42, ale nie stanowią wyników końcowego badania.
+W Windows po wykonaniu kroków 1–3 możesz też dwukrotnie kliknąć plik
+[`planer.cmd`](planer.cmd) w folderze projektu.
 
-## Pełny przepływ badawczy
+1. W przeglądarce otworzy się **Lotnia**. Pozostaw scenariusz **Mały**,
+   **Porównanie NN i GA**, cel **Czas zakończenia floty** i ziarno **42**.
+2. Kliknij **Wyznacz trasy**. Przełączaj **NN** i **GA** nad mapą. Romb to
+   magazyn, kółka to odbiorcy, a kolor trasy wskazuje drona. Każda misja kończy
+   się powrotem do magazynu.
+3. Przejdź do **Harmonogramu**. Koniec najpóźniejszego paska wyznacza koniec
+   pracy floty. W tym przykładzie NN kończy po **27,29 min**, a GA po **22,86 min**.
+   Kolumna **Obliczenia** podaje osobno czas pracy programu w sekundach.
+4. Wróć do mapy. Kliknij **P01**, zmień masę z 0,8 na **4 kg**, zastosuj
+   zmianę i ponownie wyznacz trasy. Obie metody wskażą P01 jako dostawę bez
+   przydziału. Czerwony punkt na mapie wskazuje paczkę, a pod tabelą zobaczysz
+   przyczynę. Największy udźwig w tym przykładzie to 3,2 kg.
+5. W zakładce **Flota** wybierz **D1**, zwiększ udźwig do **5 kg** i przelicz
+   plan. Możesz również dodawać własne dostawy opcją **Dodaj na mapie**,
+   zmieniać zasięg, prędkość i dostępność dronów albo przełączyć cel na
+   **Łączny dystans floty**.
+6. Kliknij **Zapisz JSON**, aby zachować własny przykład.
+   **Wczytaj JSON** przywraca jego dane i pozwala ponownie wyznaczyć trasy.
+   Zakończ pracę, naciskając **Ctrl+C** w terminalu.
 
-Benchmark zawiera 24 scenariusze strojenia i 60 scenariuszy testowych. Jego
-integralność należy sprawdzać przed każdym długim etapem:
+Planer działa na tym komputerze. Jeśli karta nie otworzy się automatycznie,
+skopiuj do przeglądarki adres wypisany w terminalu. Polecenie
+`python run_demo.py gui --no-browser --port 8080` ustala adres
+`http://127.0.0.1:8080/`. Planer obsługuje maksymalnie 30 dostaw i 8 dronów.
+Demonstracyjny GA używa populacji 24 osobników, do 35 pokoleń i progu 12
+pokoleń bez poprawy i prawdopodobieństwa mutacji 0,25. Trasy zależą od danych,
+celu i ziarna. Czas obliczeń może się różnić między uruchomieniami.
 
-```powershell
-python run_demo.py validate-benchmark data/generated `
-  --protocol config/experiment.json
+![Plan dostaw w aplikacji Lotnia](thesis/figures/gui_plan.png)
+
+### 5. Zapisz wyniki demonstracji z terminala
+
+```text
+python run_demo.py run data/scenarios/medium.json --algorithm both --objective total_distance --output results/my_first_run
 ```
 
-Walidator kontroluje manifest, SHA-256, liczebności, seedy, metadane, wartości
-numeryczne, liczbę dostaw i dronów oraz indywidualną wykonalność dostaw. Kod
-wyjścia 0 oznacza pełną zgodność.
+W katalogu `results/my_first_run` powstaną rozwiązania JSON, mapy tras,
+harmonogramy, wykres zbieżności oraz krótkie porównanie CSV.
 
-Przed długim eksperymentem należy uruchomić diagnostyczny preflight:
+## Jak rozumieć działanie programu
 
-```powershell
-python run_demo.py preflight --protocol config/experiment.json `
-  --scenarios data/generated --output results/preflight
+Scenariusz zawiera jeden magazyn, dostawy i drony. Dostawa ma położenie, masę
+i czas obsługi. Dron ma prędkość, zasięg, udźwig, limit dostaw na misję, czas
+dostępności i czas przygotowania do kolejnej misji.
+
+Rozwiązanie ma prostą hierarchię:
+
+```text
+Solution
+└── DroneSchedule      harmonogram jednego drona
+    └── TripPlan       misja: magazyn, dostawy, magazyn
+        └── Delivery   obsługiwana przesyłka
 ```
 
-Preflight używa jednej instancji `n=10`, obu celów, NN i dwóch krótkich
-uruchomień GA; sprawdza zapis, resume oraz diagnostyczną analizę z tabelami i
-wykresami. Nie modyfikuje `data/generated` ani `results/baseline`.
+W kompletnym planie każda dostawa występuje dokładnie raz. Jedna misja może obsłużyć kilka dostaw,
+a jeden dron może wykonać kilka kolejnych misji.
 
-Pełne strojenie zostało ukończone i zamrożone: 1440/1440 uruchomień GA
-wyłącznie na splicie `tuning`, bez użycia splitu `test`. Dla `makespan`
-wybrano `candidate_05`, a dla `total_distance` — `candidate_03`. Szczegółowe
-wyniki i regułę wyboru opisuje dokument
-[WYNIKI_STROJENIA](docs/WYNIKI_STROJENIA.md).
+NN wybiera w każdym kroku najlepszy wykonalny ruch i nie cofa wcześniejszych
+decyzji. GA zapisuje kolejność dostaw jako permutację. Dekoder GA zamienia
+tę kolejność w misje, pilnując zasięgu, udźwigu i limitu dostaw.
 
-Poniższa komenda służy do odtworzenia strojenia w nowym katalogu; nie należy
-uruchamiać jej ponownie w zamrożonym `results/tuning`. Długi proces może trwać
-wiele godzin. Przed startem repozytorium musi być czyste — polecenie odmówi
-pracy, gdy śledzone lub staged pliki różnią się od `HEAD`. Nie należy edytować
-śledzonych plików podczas eksperymentu.
+## Najczęstsze polecenia
 
-PowerShell:
-
-```powershell
-python run_demo.py tune data/generated --protocol config/experiment.json `
-  --output results/tuning
+```text
+python run_demo.py --help
+python run_demo.py run --help
 ```
 
-CMD:
+| Polecenie | Zastosowanie |
+|---|---|
+| `gui` | interaktywny planer z mapą, harmonogramem i edycją scenariusza |
+| `run` | krótka demonstracja NN, GA albo obu metod |
+| `init-db` | zapis scenariuszy JSON do lokalnej bazy SQLite |
+| `validate-benchmark` | kontrola scenariuszy i manifestu |
+| `validate-tuning` | kontrola kompletu 1440 wyników strojenia |
+| `validate-results` | kontrola kompletu 3720 wyników benchmarku |
+| `analyze` | ponowne utworzenie tabel i wykresów bez uruchamiania algorytmów |
+| `preflight` | krótka diagnostyka całego przepływu |
+
+Polecenia `generate-benchmark`, `tune` i `benchmark` służą do odtwarzania
+pełnego eksperymentu. Nie są potrzebne do zwykłego zapoznania się z projektem.
+
+## Weryfikacja zamrożonego badania
+
+Pełne strojenie i benchmark zostały już wykonane. Ich spójność można sprawdzić
+bez ponownego uruchamiania algorytmów:
+
+```text
+python run_demo.py validate-benchmark data/generated --protocol config/experiment.json
+
+python run_demo.py validate-tuning results/tuning --scenarios data/generated --protocol config/experiment.json
+
+python run_demo.py validate-results results/benchmark_test --scenarios data/generated --protocol config/experiment.json --tuned-config results/tuning/selected_ga_config.json
+```
+
+Oczekiwane wyniki to odpowiednio 24 scenariusze strojenia i 60 testowych,
+`1440/1440` rekordów strojenia oraz `3720/3720` rekordów benchmarku.
+W kopii pobranej jako ZIP nie ma historii Git. W takim przypadku walidator
+informuje, że nie może sprawdzić istnienia źródłowego commita.
+
+Analizę można odtworzyć w nowym katalogu:
+
+```text
+python run_demo.py analyze results/benchmark_test/raw_results.csv --output results/analysis_recreated
+```
+
+To polecenie nie uruchamia NN ani GA.
+
+Liczby zwycięstw i remisów oraz zmienność wyników GA z rozdziału 7
+można sprawdzić bez zapisu nowych plików poleceniem
+`python thesis/sprawdz_wyniki.py`.
+
+## Najważniejsze wyniki
+
+- oba algorytmy uzyskały 100% wykonalnych rozwiązań,
+- w 58 z 60 scenariuszy GA skrócił czas do ostatniego powrotu. Mediana poprawy
+  wyniosła 14,19% i różnica była statystycznie istotna,
+- dla dystansu mediana poprawy GA wyniosła 6,58%, ale wynik ogólny nie był
+  statystycznie istotny,
+- przy 50 dostawach NN tworzył krótsze trasy we wszystkich 20 scenariuszach,
+- stosunek median czasu obliczeń GA do NN wyniósł około 834 dla czasu
+  zakończenia i 933 dla dystansu.
+
+Wniosek jest więc warunkowy: GA wyraźnie poprawia harmonogram, lecz nie ma
+potwierdzonej ogólnej przewagi dla długości tras.
+
+## Struktura repozytorium
+
+```text
+config/                 konfiguracja programu i protokół badania
+data/scenarios/          trzy proste przykłady
+data/generated/          zamrożone scenariusze tuning i test
+docs/                    model, protokół i opis wyników
+results/tuning/          kompletne strojenie GA
+results/benchmark_test/  benchmark i analiza końcowa
+src/drone_fleet_sim/     kod programu
+tests/                   testy automatyczne
+thesis/                  źródła LaTeX i końcowy PDF
+presentation/            krótka prezentacja seminaryjna
+run_demo.py              główne wejście programu
+```
+
+Katalogi `results/baseline`, `results/demo_*` i `results/preflight` dokumentują
+etapy kontroli projektu. Nie są końcowymi wynikami badania.
+
+## Dokumentacja
+
+- [`docs/MODEL_BADAWCZY.md`](docs/MODEL_BADAWCZY.md) — model w krótkiej formie,
+- [`docs/PROTOKOL_EKSPERYMENTU.md`](docs/PROTOKOL_EKSPERYMENTU.md) — sposób przeprowadzenia badania,
+- [`docs/WYNIKI_STROJENIA.md`](docs/WYNIKI_STROJENIA.md) — wybór parametrów GA,
+- [`docs/WYNIKI_BENCHMARKU.md`](docs/WYNIKI_BENCHMARKU.md) — wyniki i ich interpretacja,
+- [`thesis/README.md`](thesis/README.md) — edycja i kompilacja pracy.
+
+## Praca i prezentacja
+
+Głównym plikiem pracy jest [`thesis/main.tex`](thesis/main.tex).
+W Windows, po zainstalowaniu narzędzi opisanych w [instrukcji składu](thesis/README.md),
+uruchom w katalogu projektu poniższe polecenie.
 
 ```bat
-python run_demo.py tune data/generated ^
-  --protocol config/experiment.json ^
-  --output results/tuning
+thesis\build.cmd
 ```
 
-Siatka obejmuje sześciu kandydatów: trzy pary
-`population_size–generations` (`60–200`, `80–150`, `100–120`) oraz
-`mutation_rate` 0,15 i 0,30. Każdy kandydat ma nominalny budżet około 12 000
-żądań oceny. Jest to analiza wpływu `mutation_rate` i kompromisu
-`population_size–generations` przy podobnym budżecie, a nie niezależna
-identyfikacja czystego wpływu obu parametrów.
+Prezentacja w `presentation/seminarium_drony.pptx` ma 17 slajdów. Pierwszych
+15 tworzy właściwą prezentację: problem, dane, przepływ programu, działanie NN
+i GA, dekoder, demonstrację, metodykę, wyniki oraz ograniczenia. Ostatnie dwa
+slajdy są pomocą do pytań komisji i zawierają odpowiedzi dotyczące algorytmów,
+eksperymentu oraz statystyki. Nie trzeba ich omawiać w głównym toku. Każdy
+slajd zawiera notatki z propozycją wypowiedzi, przewidywanymi pytaniami
+i krótkimi odpowiedziami. Slajd 8 prowadzi przez pokaz planera dla ośmiu dostaw.
+Slajdy 9–10 przedstawiają osobny, zapisany przykład dla 18 dostaw. Slajdy 12–15
+dotyczą wyników badania na 60 mapach testowych.
 
-Na początku polecenie wypisuje liczbę istniejących i oczekiwanych wierszy oraz
-tryb nowego uruchomienia albo resume. Po każdym zakończonym uruchomieniu
-pojawia się jeden wiersz postępu z procentem, scenariuszem, celem, kandydatem,
-powtórzeniem, czasem i ETA. Nie jest drukowany postęp pojedynczych pokoleń.
-Początkowe ETA może być niestabilne, dopóki nie zakończy się kilka uruchomień
-GA i nie powstanie reprezentatywna średnia czasu.
+## Granice projektu
 
-Po `Ctrl+C` wszystkie ukończone wiersze pozostają zapisane. Niedokończone
-uruchomienie zostanie wykonane od początku po ponownym wywołaniu identycznej
-komendy. Częściowy CSV nie tworzy konfiguracji zamrożonej ani końcowych
-wykresów strojenia.
+Projekt jest symulacją na mapie euklidesowej 2D. Nie obejmuje pogody, kolizji,
+stref zakazu lotów, rzeczywistych map GPS, okien czasowych, zamówień
+dynamicznych, szczegółowego modelu baterii ani lotów rzeczywistych.
 
-Kompletność strojenia należy potwierdzić poleceniem:
-
-```bat
-python run_demo.py validate-tuning results/tuning ^
-  --scenarios data/generated ^
-  --protocol config/experiment.json
-```
-
-Audyt jest historyczny: sprawdza source commit i hashe, ale nie wymaga tego
-samego aktualnego `HEAD`, systemu operacyjnego ani bezwzględnej ścieżki
-manifestu. Resume niedokończonego strojenia pozostaje ścisłe i wymaga
-identycznego środowiska oraz commita. Poprawny wynik kończy się komunikatem
-`Strojenie kompletne: 1440/1440` i tworzy deterministyczny
-`tuning_validation.json`. Walidator sprawdza schemat, wszystkie kombinacje,
-seedy, konfiguracje, budżety, duplikaty, wartości liczbowe, snapshot, manifest,
-commit i brak ścieżek splitu `test`. Ponownie wylicza także ranking kandydatów
-i porównuje wszystkie zamrożone artefakty oraz ich SHA-256.
-
-Końcowy benchmark został ukończony i zamrożony: 60 scenariuszy testowych,
-120 wyników NN, 3600 wyników GA i łącznie 3720/3720 rekordów. Wygenerowała go
-wersja `0.6.1` na czystym commicie
-`f4fe56c5ac2c167046207978ef0664f43eb1f8e7`. Nie należy ponownie uruchamiać
-benchmarku bez wyraźnego powodu i nowego, jawnie opisanego protokołu. Surowych
-plików w `results/benchmark_test` nie wolno modyfikować.
-
-Integralność zamrożonego benchmarku można sprawdzić z późniejszego commita
-poleceniem:
-
-```bat
-python run_demo.py validate-results results/benchmark_test ^
-  --scenarios data/generated ^
-  --protocol config/experiment.json ^
-  --tuned-config results/tuning/selected_ga_config.json
-```
-
-Historyczny walidator kontroluje wszystkie klucze, seedy, konfiguracje,
-metadane, metryki, liczniki GA, protokół, snapshot i hashe. Potwierdza zapisany
-commit źródłowy i `source_git_tracked_dirty=false`; zmiana bieżącego `HEAD`,
-systemu operacyjnego lub wersji Pythona nie unieważnia gotowego wyniku. Gdy
-repozytorium `.git` nie jest dostępne, walidator nadal wykonuje wszystkie
-kontrole integralności i jawnie zgłasza, że nie mógł potwierdzić istnienia
-commita. Ścisłe wymagania generowania i resume pozostają bez zmian.
-Pełny zestaw testów i historyczną walidację sprawdzono również w rzeczywistym
-archiwum `git archive`, rozpakowanym bez katalogu `.git`.
-
-Analizę można odtworzyć bez ponownego wykonywania algorytmów:
-
-```powershell
-python run_demo.py analyze results/benchmark_test/raw_results.csv `
-  --output results/benchmark_test/analysis
-```
-
-CLI analizy domyślnie wymaga zgodnego `benchmark_validation.json`, jego statusu
-`complete`, liczności 3720/3720 oraz zgodnego SHA-256 `raw_results.csv`.
-Niezależnie analiza kontroluje dokładnie jeden NN i 30 zgodnych uruchomień GA
-na każdy scenariusz i cel. Flaga
-`--allow-incomplete` służy wyłącznie diagnostyce; raporty i wykresy są wtedy
-jednoznacznie oznaczone jako niekońcowe. Mediana 30 wyników GA jest liczona
-przed sparowaniem z pojedynczym wynikiem NN.
-
-Gotowa analiza jest kompletna, obejmuje 120 par scenariusz–cel i nie zawiera
-ostrzeżenia o niepełnych danych. Wyniki oraz ich poprawną interpretację opisuje
-[WYNIKI_BENCHMARKU](docs/WYNIKI_BENCHMARKU.md). Najważniejszy rezultat to
-istotna poprawa makespanu przez GA (mediana 14,19%; p Holma 3,79e-11). Dla
-łącznego dystansu ogólna mediana poprawy wynosi 6,58%, ale wynik nie jest
-statystycznie istotny (p=0,373), a dla 50 dostaw NN uzyskuje krótszy dystans.
-
-## Wznawianie i odtwarzalność
-
-Polecenia `tune` i `benchmark` domyślnie wznawiają zgodny katalog wynikowy.
-Oba długie polecenia odmawiają startu także wtedy, gdy Git lub prawidłowy
-`HEAD` są niedostępne; błąd następuje przed utworzeniem plików wynikowych.
-Snapshot wiąże wyniki z pełnym protokołem i konfiguracją, hashem manifestu,
-hashami scenariuszy, wersją generatora, commitem Git, Pythonem, platformą oraz
-wersjami projektu, NumPy i SciPy. Zapisuje też `git_tracked_dirty`, obejmujące
-zmiany śledzone i staged względem `HEAD`, lecz ignorujące nieśledzone wyniki.
-Zmiana któregokolwiek z tych elementów powoduje odmowę wznowienia.
-`--no-resume` wymaga pustego katalogu wynikowego. Po zmianie kodu lub danych
-trzeba najpierw zatwierdzić kod i wskazać nowy katalog wyników.
-
-## Pliki wynikowe
-
-Najważniejsze katalogi mają odrębne znaczenie:
-
-- `results/baseline` — historyczny punkt kontrolny, nie wynik końcowy,
-- `results/demo_distance` i `results/demo_makespan` — demonstracje,
-- `results/preflight` — wyłącznie diagnostyka przed eksperymentem,
-- `results/tuning` — zamrożone 1440/1440 wyników, snapshot, sześciu kandydatów,
-  wykresy wrażliwości, wybrane konfiguracje i raport integralności,
-- `results/benchmark_test` — zamrożony końcowy benchmark 3720/3720 wraz z
-  raportem integralności i kompletną analizą.
-
-Podczas pracy strojenie zapisuje `tuning_raw_results.csv` i
-`tuning_snapshot.json`. Dopiero po kompletnych 1440 wierszach tworzy
-`tuning_candidates.csv`, `tuning_summary.json`, `selected_ga_config.json`,
-`tuning_sensitivity.png`, `tuning_runtime.png` i
-`tuning_validation.json`. Katalog `results/benchmark_test/analysis` zawiera
-pięć tabel CSV (`paired_scenario_results`, `overall_comparison`,
-`factor_comparisons`, `runtime_summary`, `feasibility_summary`), JSON statystyk,
-automatyczny raport Markdown oraz sześć wykresów porównawczych. Wszystkie
-wykresy mają polskie opisy, jawne jednostki i 240 DPI.
-
-## Plan dokumentacji pracy
-
-Kod, benchmark i końcowa analiza są zamrożone. Następnym etapem będzie
-właściwa praca inżynierska. Źródłem będą pliki `.tex`, bibliografia będzie przechowywana w pliku
-`.bib`, a wykresy i diagramy zostaną dołączone jako pliki graficzne.
-Rezultatem będzie również skompilowany PDF. Katalog `thesis/` zostanie
-utworzony dopiero na tym etapie, a struktura LaTeX-a będzie dopasowana do
-oficjalnego szablonu lub wymagań uczelni. Obecny plik DOCX jest wyłącznie
-metryczką tematu i materiałem źródłowym, nie szablonem właściwej pracy.
-
-Szczegóły znajdują się w [wynikach benchmarku](docs/WYNIKI_BENCHMARKU.md),
-[wynikach strojenia](docs/WYNIKI_STROJENIA.md),
-[modelu badawczym](docs/MODEL_BADAWCZY.md),
-[protokole eksperymentu](docs/PROTOKOL_EKSPERYMENTU.md),
-[stanie bieżącym](docs/STAN_BIEZACY.md) i
-[planie projektu](docs/PLAN_PROJEKTU.md).
+Pełnego strojenia i benchmarku nie należy uruchamiać ponownie bez konkretnego
+powodu badawczego. Odtwarzanie wymaga nowych katalogów wynikowych oraz czystego
+stanu Git, ponieważ snapshoty chronią wyniki przed mieszaniem różnych wersji
+kodu i danych.

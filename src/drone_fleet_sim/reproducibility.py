@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any, Iterable
 
 import numpy as np
-import scipy
 
 from .integrity import BenchmarkValidationReport, sha256_file
 
@@ -114,6 +113,8 @@ def project_version() -> str:
 def environment_snapshot(
     repository_root: str | Path | None = None,
 ) -> dict[str, Any]:
+    import scipy
+
     state = git_state(repository_root)
     return {
         "git_sha": state.sha,

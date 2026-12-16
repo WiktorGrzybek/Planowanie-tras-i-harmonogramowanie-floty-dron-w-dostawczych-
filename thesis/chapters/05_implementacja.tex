@@ -1,0 +1,131 @@
+\chapter{Implementacja systemu}
+
+\section{Środowisko i organizacja kodu}
+
+System zaimplementowano w języku Python 3.11. Pakiet jest instalowany na podstawie pliku pyproject.toml, w którym zapisano zależności wykonawcze i deweloperskie. NumPy wykorzystano w obliczeniach numerycznych \cite{ref16}, SciPy w testach statystycznych \cite{ref17}, a Matplotlib w tworzeniu wykresów \cite{ref18}. Testy automatyczne uruchamia się za pomocą \texttt{pytest}.
+
+Kod znajduje się w pakiecie \path{src/drone_fleet_sim}. Skrypt
+\path{run_demo.py} przekazuje argumenty do modułu obsługującego wiersz
+poleceń. Algorytmy mają własne funkcje, dlatego interfejs graficzny
+i testy mogą je wywoływać bez uruchamiania osobnego polecenia.
+
+\section{Modele domenowe i walidacja danych}
+
+Obiekty modelu są reprezentowane przez klasy danych. Konstrukcja scenariusza przekształca rekordy JSON na obiekty o jednoznacznych typach, a walidator sprawdza identyfikatory, dodatniość parametrów, unikalność dostaw i dronów, obecność magazynu oraz wartości skończone. Oddzielna warstwa geometrii oblicza odległości, co usuwa duplikację w NN, dekoderze i ewaluatorze.
+
+Operacja dodania dostawy do misji jest oceniana przed zmianą harmonogramu. Obliczana jest masa, liczba punktów i pełna trasa wraz z powrotem. Dopiero po spełnieniu wszystkich warunków tworzony jest nowy stan. Podejście oparte na niemutowalnym kandydacie zmniejsza ryzyko pozostawienia częściowo zmodyfikowanego rozwiązania po odrzuceniu operacji.
+
+Po ułożeniu planu wspólna funkcja oceny ponownie oblicza metryki
+na podstawie list dostaw. Porównuje też listę przypisań z pełnym zbiorem
+zleceń i wykrywa braki oraz duplikaty. Dopiero na tej podstawie ustala
+wartość pola \texttt{feasible}, które oznacza wykonalność planu.
+
+\section{Heurystyka nearest neighbor}
+
+Algorytm bazowy zaczyna od pustego harmonogramu każdego drona i zbioru wszystkich nieprzydzielonych dostaw. W każdej iteracji tworzy listę wykonalnych ruchów. Dla każdego drona może dołączyć dostawę do jego ostatniej misji albo rozpocząć nową. Kandydat jest oceniany po przeliczeniu całego częściowego rozwiązania, a wybrany zostaje najmniejszy stabilny klucz. Uproszczony pseudokod przedstawiono poniżej.
+
+\begin{lstlisting}[language=Python,caption={Uproszczony przebieg heurystyki nearest neighbor}]
+solution = empty_schedules(drones)
+unassigned = set(deliveries)
+
+while unassigned:
+    candidates = all_feasible_moves(solution, unassigned)
+    if not candidates:
+        break
+    solution = min(candidates, key=projected_objective)
+    unassigned.remove(assigned_delivery(solution))
+\end{lstlisting}
+
+Dla celu dystansowego klucz zaczyna się od łącznego dystansu i makespanu; dla celu czasowego kolejność tych dwóch pól jest odwrotna. Następne elementy obejmują lokalną odległość, liczbę misji rozpatrywanego drona, identyfikator drona, identyfikator dostawy i rodzaj operacji. Ostateczne rozstrzygnięcia nie zależą od kolejności elementów w słowniku Pythona.
+
+Nazwa nearest neighbor oznacza w projekcie metodę bazową, ale algorytm nie jest wyłącznie klasycznym wyborem najbliższego punktu. Uwzględnia projekcję całego bieżącego celu i heterogeniczną flotę. Nadal pozostaje algorytmem zachłannym: wcześniejsza decyzja nie jest cofana, a program nie wykonuje lokalnego przeszukiwania po utworzeniu planu.
+
+\section{Reprezentacja i dekodowanie chromosomu GA}
+
+Chromosom jest permutacją wszystkich identyfikatorów dostaw. Nie zawiera separatorów misji ani identyfikatorów dronów. Odpowiedzialność za utworzenie wykonalnego harmonogramu ma deterministyczny dekoder. Czyta geny od lewej do prawej i dla każdej dostawy porównuje wykonalne operacje we wszystkich harmonogramach. Przy kryterium dystansu wybiera operację o najmniejszym prognozowanym dystansie, a przy kryterium makespanu o najmniejszym czasie końca; dalsze pola klucza stabilizują remis.
+
+Rozdzielenie chromosomu i dekodera ma trzy korzyści. Po pierwsze, operator genetyczny pracuje na prostej, stałej strukturze. Po drugie, krzyżowanie i mutacja nie muszą znać liczby dronów. Po trzecie, ograniczenia są egzekwowane przez tę samą logikę co dla pozostałych części systemu. Wadą jest zależność jakości od strategii dekodera. Chromosom nie opisuje dowolnego harmonogramu bezpośrednio, dlatego pewne warianty mogą mieć wiele reprezentacji, a inne być trudniejsze do uzyskania.
+
+\section{Cykl algorytmu genetycznego}
+
+Początkową populację tworzą losowe permutacje. Po ich ocenie cztery
+najlepsze osobniki przechodzą bez zmian do kolejnej populacji. Ten sposób
+zachowania dobrych rozwiązań nazywa się elityzmem. Dla każdej pozostałej
+pozycji w populacji przeprowadza się dwa turnieje. W każdym losuje się
+trzy osobniki i wybiera spośród nich rodzica z najniższą wartością funkcji
+oceny.
+
+\paragraph{Przykład krzyżowania.}
+Dla czytelności liczby od 1 do 5 zastępują identyfikatory paczek.
+Rodzice mają kolejności $A=(1,2,3,4,5)$ oraz $B=(5,3,1,4,2)$.
+Z pierwszego rodzica kopiujemy elementy na pozycjach drugiej i trzeciej.
+Wynik pośredni ma postać $(\_,2,3,\_,\_)$. Z drugiego rodzica,
+czytanego od początku, pozostają kolejno $5,1,4$, ponieważ $2$ i $3$
+już występują w potomku. Wolne pola uzupełniamy od końca skopiowanego
+fragmentu, przechodząc po ostatniej pozycji na początek listy.
+Wpisujemy więc $5$ na pozycji czwartej, $1$ na piątej i $4$ na pierwszej.
+Powstaje chromosom $(4,2,3,5,1)$. Ten wariant OX jest stosowany
+z prawdopodobieństwem 0,90. W pozostałych przypadkach kopiowany jest
+pierwszy rodzic. W obu sytuacjach możliwa jest jeszcze mutacja.
+
+\paragraph{Ocena kolejnego pokolenia.}
+
+Prawdopodobieństwo mutacji zależy od konfiguracji. Jeśli do niej dochodzi,
+z równym prawdopodobieństwem zamienia się miejscami dwa geny albo odwraca
+fragment listy. Program zapamiętuje ocenę każdej kolejności dostaw
+(ang. \emph{fitness}). Gdy ta sama kolejność pojawia się ponownie, odczytuje
+jej ocenę bez powtarzania obliczeń. Osobno zachowuje pełny plan najlepszego
+osobnika. W raporcie rozróżnia liczbę wszystkich żądań oceny i liczbę
+różnych ocenionych chromosomów.
+
+Dla konfiguracji badawczych 45 kolejnych pokoleń bez poprawy kończy obliczenie. W planowaniu interaktywnym próg ten wynosi 12. Mechanizm wcześniejszego zatrzymania (ang. \emph{early stopping}) ogranicza koszt dalszych prób w okresie stagnacji.
+
+W uproszczonym schemacie funkcja \texttt{update\_best} zapamiętuje
+najlepszy dotąd wynik i zeruje licznik stagnacji po poprawie.
+W przeciwnym razie zwiększa go o jeden.
+
+\newpage
+\begin{lstlisting}[language=Python,caption={Schemat działania algorytmu genetycznego}]
+population = random_permutations(delivery_ids, rng)
+best, stagnant = None, 0
+for generation in range(max_generations):
+    ranked = sort_by_fitness(population, cache)
+    best, stagnant = update_best(best, ranked[0], stagnant)
+    if stagnant >= stagnation_limit or generation + 1 == max_generations:
+        break
+    next_population = ranked[:elite_size]
+    while len(next_population) < population_size:
+        a = tournament(population, size=3, rng=rng)
+        b = tournament(population, size=3, rng=rng)
+        child = a
+        if rng.random() < crossover_rate:
+            child = ordered_crossover(a, b, rng)
+        if rng.random() < mutation_rate:
+            child = mutate(child, rng)
+        next_population.append(child)
+    population = next_population
+return solution_for(best)
+\end{lstlisting}
+
+\section{Ponowne wykorzystanie obliczeń i wizualizacja}
+
+Obie metody wyszukują dostawy według identyfikatora i wykorzystują już
+obliczone misje i harmonogramy dronów. Pamięć podręczna działa tylko podczas
+jednego wywołania. Nowe obliczenie zawsze uwzględnia zmiany scenariusza.
+
+Mapa pokazuje magazyn, odbiorców i trasy poszczególnych dronów.
+Harmonogram przedstawia misje i przerwy techniczne na osi czasu.
+Wykres zbieżności GA pozwala dodatkowo sprawdzić, w którym pokoleniu
+przestała się poprawiać najlepsza wartość funkcji celu.
+
+
+\section{Trwały zapis i wznawianie}
+
+Najdłuższe obliczenia nie są wykonywane jako jedna niepodzielna transakcja. Po nagłówku i po każdym kompletnym rekordzie moduł wykonujący eksperyment zapisuje dane, opróżnia bufor i wywołuje \texttt{os.fsync}. Dopiero po potwierdzeniu trwałego zapisu aktualizuje informację o postępie. Czas operacji dyskowej nie jest wliczany do \texttt{runtime\_sec}, dzięki czemu porównanie algorytmów nie zależy od szybkości zapisu punktu kontrolnego.
+
+Przy wznowieniu program czyta wszystkie dotychczasowe rekordy i sprawdza ich klucze, ziarna, konfiguracje, typy, wartości, kolejność i brak duplikatów. Migawka eksperymentu (snapshot) wiąże katalog z protokołem, manifestem, skrótem SHA-256 każdego scenariusza, konfiguracją GA, wersją projektu, Pythonem, bibliotekami, platformą i commitem Git. Dla procesu tworzenia wyników wymagany jest identyczny czysty commit. Po zamrożeniu rezultat może być sprawdzany historycznie z późniejszego commita, ponieważ walidacja odczytowa potwierdza zapisane źródło, ale nie żąda już zgodności z bieżącym HEAD.
+
+
+\section{Analiza i raportowanie}
+
+Moduł analizy odrzuca niekompletny benchmark w trybie końcowym. Dla każdej pary scenariusz–cel wymaga jednego NN, trzydziestu wyników GA, oczekiwanego zestawu ziaren i jednej zgodnej konfiguracji. Następnie tworzy tabelę sparowaną, podsumowania ogólne, przekroje czynnikowe, czasy i wykonalność. Statystyki zapisuje jednocześnie w CSV i JSON, a raport Markdown ułatwia szybki audyt. Wykresy powstają bez ręcznej ingerencji w liczby.

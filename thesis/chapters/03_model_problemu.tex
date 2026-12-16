@@ -1,0 +1,180 @@
+\chapter{Model problemu i kryteria oceny}
+
+\section{Założenia modelu}
+
+Rozpatrywany system działa na statycznej mapie dwuwymiarowej. Współrzędne są wyrażone w kilometrach, a odległość między punktami jest obliczana w metryce euklidesowej. Istnieje jeden magazyn $o$, wspólny dla wszystkich pojazdów. Zbiór dostaw oznaczono przez $D=\{1,\ldots,n\}$, a zbiór dronów przez $K=\{1,\ldots,m\}$. Wszystkie dane wejściowe są znane przed rozpoczęciem algorytmu i nie zmieniają się w trakcie symulacji.
+
+Każda dostawa musi zostać przypisana dokładnie raz. Dron rozpoczyna misję w magazynie, odwiedza co najmniej jedną dostawę i wraca do magazynu. Po zakończeniu misji może wykonać następną po upływie czasu przygotowania technicznego. W modelu nie występuje przeładunek między dronami ani odbiór przesyłek od klientów. Nie ma również ładowania poza magazynem. Maksymalny zasięg dotyczy całej zamkniętej trasy jednej misji.
+
+Jedna paczka należy do jednej misji. Kolejne misje tworzą harmonogram
+drona, a zestawienie harmonogramów wszystkich dronów daje plan floty.
+
+\section{Dane wejściowe}
+
+Dostawa $i\in D$ jest opisana krotką, czyli krótkim zapisem wszystkich jej
+cech:
+\begin{equation}
+  q_i=(x_i,y_i,w_i,s_i,p_i),
+\end{equation}
+gdzie $x_i,y_i$ są współrzędnymi, $w_i$ oznacza masę przesyłki w kilogramach, $s_i$ czas obsługi w minutach, a $p_i$ zapisany priorytet. Priorytet jest kontrolowany podczas wczytywania danych, lecz nie wpływa na wybór w głównym eksperymencie. Decyzja ta zapobiega wprowadzeniu trzeciego, niejawnego kryterium jakości.
+
+Dron $k\in K$ jest analogicznie opisany zestawem parametrów
+\begin{equation}
+  u_k=(v_k,R_k^{\max},W_k^{\max},N_k^{\max},a_k,\tau_k),
+\end{equation}
+gdzie $v_k$ oznacza prędkość w km/h, $R_k^{\max}$ maksymalny zasięg jednej misji, $W_k^{\max}$ maksymalny udźwig, $N_k^{\max}$ limit liczby dostaw w misji, $a_k$ czas dostępności, a $\tau_k$ czas techniczny między kolejnymi misjami.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Najważniejsze obiekty modelu i ich znaczenie}
+  \begin{tabularx}{\textwidth}{@{}l*{2}{>{\raggedright\arraybackslash}X}@{}}
+    \toprule
+    Obiekt & Kluczowe pola & Znaczenie \\
+    \midrule
+    Dostawa & identyfikator, pozycja, masa, czas obsługi, priorytet & Jednostka zlecenia, która musi zostać przydzielona dokładnie raz. \\
+    Dron & prędkość, zasięg, udźwig, limit dostaw, dostępność, czas przygotowania & Pojazd realizujący sekwencję misji. \\
+    Misja & dron, uporządkowana lista dostaw, początek i koniec & Lot z magazynu do odbiorców i z powrotem. \\
+    Harmonogram & lista misji jednego drona & Chronologiczny plan pracy konkretnego pojazdu. \\
+    Rozwiązanie & harmonogram dla każdego drona, metryki i status & Pełny wynik algorytmu dla jednego scenariusza i celu. \\
+    \bottomrule
+  \end{tabularx}
+\zrodlo{Opracowanie własne.}
+\end{table}
+
+\section{Geometria i czas misji}
+
+Odległość między punktami $a=(x_a,y_a)$ i $b=(x_b,y_b)$ wynosi
+\begin{equation}
+  d(a,b)=\sqrt{(x_a-x_b)^2+(y_a-y_b)^2}.
+\end{equation}
+Jeżeli misja $r$ obejmuje $h$ dostaw w kolejności $(i_1,i_2,\ldots,i_h)$, jej pełna długość jest równa
+\begin{equation}
+  L(r)=d(o,i_1)+\sum_{j=1}^{h-1}d(i_j,i_{j+1})+d(i_h,o).
+\end{equation}
+Ostatni składnik jest pustym powrotem do magazynu. System raportuje go dodatkowo jako \texttt{empty\_distance\_km}, lecz nie dodaje ponownie do funkcji celu. Takie rozdzielenie umożliwia analizę struktury kosztu bez podwójnego liczenia tej samej drogi.
+
+Przykładowo lot z magazynu do pierwszego odbiorcy na odległość 3~km,
+do drugiego na odległość 4~km i z powrotem do bazy na odległość 5~km
+ma długość 12~km. Z tego 5~km dron pokonuje już bez przesyłek.
+
+Czas lotu drona $k$ na misji $r$ wynosi
+\begin{equation}
+  t^{\mathrm{lot}}_{kr}=\frac{60L(r)}{v_k},
+\end{equation}
+natomiast łączny czas obsługi jest sumą $\sum_{i\in r}s_i$. Jeżeli misja rozpoczyna się w chwili $b_{kr}$, jej zakończenie opisuje równanie
+\begin{equation}
+  e_{kr}=b_{kr}+t^{\mathrm{lot}}_{kr}+\sum_{i\in r}s_i.
+\end{equation}
+Pierwszy start przypada na chwilę dostępności drona $a_k$. Jeżeli po misji
+$r$ w harmonogramie tego samego drona następuje misja $r'$, to
+\begin{equation}
+  b_{kr'}=e_{kr}+\tau_k.
+\end{equation}
+Po ostatnim powrocie nie ma kolejnego startu, więc czas przygotowania
+nie zwiększa wyniku. Drony mogą pracować równolegle.
+
+\section{Ograniczenia wykonalności}
+
+Misja może zostać dodana do rozwiązania tylko wtedy, gdy jednocześnie spełnia trzy ograniczenia pojazdu:
+\begin{align}
+  \sum_{i\in r}w_i &\leq W_k^{\max} && \text{(udźwig)},\\
+  |r| &\leq N_k^{\max} && \text{(liczba dostaw)},\\
+  L(r) &\leq R_k^{\max} && \text{(zasięg)}.
+\end{align}
+Na poziomie całego rozwiązania zbiór dostaw przypisanych do wszystkich misji musi być równy $D$, a zbiory dostaw poszczególnych misji muszą być rozłączne. Każda dostawa ma zatem wystąpić dokładnie raz. Walidator danych sprawdza przed eksperymentem, czy każda pojedyncza dostawa może być obsłużona przez co najmniej jeden dron.
+
+W tym modelu sprawdzenie każdej paczki osobno wystarcza do wykazania,
+że istnieje choć jeden wykonalny plan. Można wysłać każdą paczkę
+w osobnej misji drona spełniającego wszystkie trzy warunki. Taki plan
+może być kosztowny, ale liczba misji jest nieograniczona i nie obowiązuje
+termin zakończenia. Po wprowadzeniu terminów dostaw sama kontrola
+pojedynczych przesyłek przestałaby wystarczać.
+
+\section{Struktura rozwiązania}
+
+Model danych ma strukturę hierarchiczną. Obiekt rozwiązania zawiera harmonogram dla każdego drona, harmonogram zawiera kolejne misje, a misja uporządkowaną listę dostaw. Centralizacja obliczeń w jednym ewaluatorze powoduje, że NN i GA nie mogą interpretować ograniczeń w różny sposób.
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{Rozwiązanie}\quad$\longrightarrow$\quad
+  \fbox{Harmonogram drona}\quad$\longrightarrow$\quad
+  \fbox{Misja}\quad$\longrightarrow$\quad
+  \fbox{Dostawa}
+  \caption{Struktura planu floty od całego rozwiązania do pojedynczej dostawy}
+\zrodlo{Opracowanie własne.}
+\end{figure}
+
+Obiekt rozwiązania przechowuje także metryki pochodne: łączny dystans, pusty dystans, makespan, czas lotu, obsługi i przerw technicznych, liczbę misji, status wykonalności oraz listę nieprzydzielonych dostaw. Dla wyniku GA dodawane są ziarno, konfiguracja, liczba wykonanych pokoleń, liczba wszystkich żądań oceny, liczba unikalnie ocenionych chromosomów i informacja o wcześniejszym zatrzymaniu.
+
+\section{Funkcje celu}
+
+Niech $S$ oznacza plan floty, a $\mathcal{R}_k$ uporządkowaną listę misji drona $k$.
+Pierwszym celem jest minimalizacja łącznego dystansu wszystkich misji, czyli
+\begin{equation}
+  f_{\mathrm{dist}}(S)=\sum_{k\in K}\sum_{r\in \mathcal{R}_k}L(r).
+\end{equation}
+Drugim jest minimalizacja makespanu. Jeżeli $C_k$ oznacza koniec ostatniej misji drona $k$, wówczas
+\begin{equation}
+  f_{\mathrm{time}}(S)=C_{\max}=\max_{k\in K}C_k.
+\end{equation}
+Dla drona bez misji przyjmuje się $C_k=0$. Przy tym kryterium algorytm może preferować równomierne wykorzystanie floty, jeżeli skraca to koniec pracy najbardziej obciążonego pojazdu. Dla dystansu dodatkowe uruchomienie drona nie jest korzystne samo w sobie, ponieważ każda nowa misja powoduje kolejny start i powrót.
+
+Każde uruchomienie odpowiada na jedno pytanie. Ile kilometrów pokona
+flota albo w której minucie ostatni dron wróci do magazynu? Druga miara
+może rozstrzygać remis między rozważanymi przydziałami. W końcowej
+ocenie poprawnego chromosomu GA liczy się wyłącznie wartość wybranego celu.
+Nie trzeba więc ustalać, ilu kilometrom odpowiada minuta pracy floty.
+
+\section{Obsługa rozwiązań niewykonalnych}
+
+Dekoder dopuszcza wyłącznie operacje spełniające ograniczenia. Dodatkowo wspólna funkcja oceny ma zabezpieczenie dla rozwiązań niepełnych lub naruszających ograniczenia. Wartość fitness ma postać
+\begin{equation}
+  F(S)=f(S)+10^6U(S)+10^6V(S),
+\end{equation}
+gdzie $U(S)$ jest liczbą nieprzydzielonych dostaw, a $V(S)$ liczbą naruszeń reguł przydziału i ograniczeń misji, np. powtórzeń tej samej dostawy i przekroczeń udźwigu. Kara nie stanowi dodatkowego celu dla rozwiązań poprawnych: gdy $U=V=0$, wówczas $F(S)=f(S)$. Wszystkie wyniki końcowego benchmarku były wykonalne, dlatego kary nie kształtowały porównania jakościowego.
+
+\section{Przykład interpretacji harmonogramu}
+
+Dron D1 jest dostępny od minuty 2 i wraca z pierwszej misji w minucie 18.
+Po pięciu minutach przygotowania startuje ponownie w minucie 23.
+Druga misja trwa 12~min, więc D1 kończy pracę w minucie 35. Dron D2
+startuje w chwili 0 i kończy swoją jedyną misję w minucie 20. Stąd $C_{\max}=\max(35,20)=35$~min.
+
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.335cm,y=1cm,font=\small]
+  \foreach \t in {0,2,18,20,23,35}{
+    \draw[gray!50,densely dotted] (\t,0) -- (\t,2.4);
+    \draw (\t,0) -- (\t,-.08) node[below] {\t};
+  }
+  \draw[->] (0,0) -- (37,0);
+  \node[anchor=north east] at (37,-.52) {Czas od początku pracy [min]};
+  \node[left] at (-.5,1.8) {\textbf{D1}};
+  \node[left] at (-.5,.7) {\textbf{D2}};
+  \fill[teal!80!black] (2,1.47) rectangle (18,2.13);
+  \fill[teal!80!black] (23,1.47) rectangle (35,2.13);
+  \fill[blue!50!black] (0,.37) rectangle (20,1.03);
+  \draw[fill=black!9,dashed] (18,1.47) rectangle (23,2.13);
+  \node[white] at (10,1.8) {Misja 1 (16 min)};
+  \node at (20.5,1.8) {5 min};
+  \node[white] at (29,1.8) {Misja 2 (12 min)};
+  \node[white] at (10,.7) {Misja 1 (20 min)};
+  \draw[-stealth] (20.5,2.54) node[above] {Przygotowanie} -- (20.5,2.16);
+  \draw[thick] (35,0) -- (35,2.43);
+  \node[anchor=south east] at (35,2.43) {Ostatni powrót};
+\end{tikzpicture}
+\caption{Praca dwóch dronów na jednej osi czasu}
+\label{fig:przyklad-osi}
+\zrodlo{Opracowanie własne.}
+\end{figure}
+
+Na rysunku~\ref{fig:przyklad-osi} przerwa między misjami D1 częściowo
+pokrywa się z lotem D2. Od minuty 20 do 23 oba drony są w magazynie.
+D1 przygotowuje się do drugiej misji, a D2 zakończył już pracę.
+Sam brak lotu w danej chwili nie oznacza zatem, że dron jest gotowy do startu.
+
+Skrócenie lotu D2 o trzy minuty nie zmieni chwili powrotu D1. Skrócenie
+drugiej misji D1 o trzy minuty sprawi natomiast, że cała flota skończy
+pracę w minucie 32. To tłumaczy, dlaczego przy optymalizacji czasu
+warto najpierw odnaleźć misję, która kończy się najpóźniej.

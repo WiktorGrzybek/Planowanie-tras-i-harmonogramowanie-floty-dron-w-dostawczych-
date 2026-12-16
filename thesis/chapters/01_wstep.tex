@@ -1,0 +1,24 @@
+\chapter{Wstęp}
+
+\section{Cel pracy}
+
+Dron wraca do magazynu po kolejne przesyłki, a w tym czasie drugi dron może być jeszcze w trasie. Jeśli wszystkie paczki trafią do jednego pojazdu, łączna trasa może być krótka, lecz ostatni odbiorca będzie długo czekać. Rozdzielenie przesyłek między drony może przyspieszyć zakończenie pracy kosztem dodatkowego powrotu do bazy. Takie decyzje łączą dwa klasyczne zadania: wyznaczenie tras pojazdów i ułożenie ich harmonogramu \cite{ref1,ref2,ref4}.
+
+Celem pracy było zaprojektowanie symulatora dostaw i ustalenie, kiedy warto poświęcić dodatkowy czas obliczeń na znalezienie lepszego planu. Porównano deterministyczną heurystykę najbliższego sąsiada (NN) i algorytm genetyczny (GA). Jakość mierzono osobno dla dwóch kryteriów. Pierwsze to suma kilometrów przebytych przez wszystkie drony. Drugie to chwila powrotu ostatniego aktywnego drona, czyli czas zakończenia harmonogramu (\emph{makespan}).
+
+\section{Pytania badawcze}
+
+\begin{description}[leftmargin=14mm,labelwidth=11mm,itemsep=0.25em]
+  \item[PB1] Czy GA skraca makespan względem NN w badanym zbiorze?
+  \item[PB2] Czy GA skraca łączny dystans względem NN?
+  \item[PB3] Jak zmienia się różnica między metodami w zależności od liczby dostaw, rozmieszczenia odbiorców i ograniczeń floty?
+  \item[PB4] Ile czasu obliczeń wymaga każda metoda i czy otrzymane plany obsługują wszystkie dostawy zgodnie z ograniczeniami?
+\end{description}
+
+Dwie hipotezy główne przewidywały poprawę po zastosowaniu GA: skrócenie makespanu (H1) i zmniejszenie dystansu (H2). Oceniając wyniki, zestawiono typową wielkość zmiany z jej kierunkiem w poszczególnych scenariuszach i niepewnością statystyczną.
+
+\section{Zakres i sposób oceny}
+
+Mapa jest płaszczyzną, na której drony rozpoczynają i kończą misje w jednym magazynie. Każdy punkt dostawy ma znaną od początku pozycję, masę przesyłki i czas obsługi. Drony mogą różnić się m.in. prędkością, udźwigiem i zasięgiem. Jeden lot może obsłużyć kilka punktów. Przed kolejnym lotem tego samego drona upływa czas przygotowania. Pogoda, przeszkody, zużycie baterii i nowe zamówienia w trakcie lotu wykraczają poza ten model.
+
+Parametry GA wybrano na 24 scenariuszach strojenia, po czym obie metody porównano na 60 innych scenariuszach. Każdy scenariusz zawierał 10, 25 lub 50 dostaw. Wyniki opisują tę konkretną symulację. Lokalny interfejs graficzny pozwala zbadać własny przykład i obejrzeć wynik na mapie. Dane stanowiące podstawę wniosków statystycznych pochodzą z oddzielnego, zapisanego eksperymentu.

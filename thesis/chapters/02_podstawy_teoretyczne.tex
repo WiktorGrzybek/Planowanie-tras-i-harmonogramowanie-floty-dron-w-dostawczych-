@@ -1,0 +1,78 @@
+\chapter{Podstawy teoretyczne i przegląd literatury}
+
+\section{Od problemu komiwojażera do trasowania floty}
+
+W problemie komiwojażera należy znaleźć najkrótszą trasę, która odwiedza każdy punkt dokładnie raz i wraca do miejsca startu. Problem trasowania pojazdów (ang. \emph{vehicle routing problem}, VRP) rozszerza go o flotę, pojemność i podział klientów na kilka tras. Klasyczna praca Dantziga i Ramsera zapoczątkowała rozwój licznych odmian VRP, między innymi z flotą heterogeniczną, wieloma przejazdami i ograniczeniami czasowymi \cite{ref1,ref2,ref3}.
+
+W projekcie dron odpowiada pojazdowi, a dostawa klientowi. Każda misja wraca do jednego magazynu, a jeden dron może wykonywać kolejne misje. Problem łączy więc trasowanie z harmonogramowaniem, ponieważ liczą się także rozłożenie pracy, dostępność dronów i kolejność startów.
+
+Liczba kolejności $n$ dostaw wynosi $n!$, dlatego pełny przegląd wariantów szybko staje się niepraktyczny. Badanie porównuje więc szybką heurystykę konstrukcyjną z metaheurystyką przeszukującą wiele kolejności.
+
+\section{Specyfika planowania dostaw dronowych}
+
+Drony mają ograniczony zasięg i udźwig, różne prędkości oraz czas przygotowania kolejnej misji. Modele rzeczywiste uwzględniają też energię, pogodę, przestrzeń kontrolowaną i bezpieczeństwo, dlatego wyników z jednego uproszczonego modelu nie można bezpośrednio przenosić na inne warunki \cite{ref4}.
+
+Dorling i współautorzy wiązali koszt lotu z ładunkiem i dystansem \cite{ref5}. Inne badania dotyczą współpracy samochodu z dronem i wymagają synchronizacji obu pojazdów \cite{ref6,ref7,ref8}. Niniejsza praca bada prostszy przypadek samodzielnej floty startującej ze wspólnego magazynu.
+
+Energię zastępuje limit długości pełnej misji, a po powrocie i przerwie technicznej dron odzyskuje zdolność lotu. Uproszczenie ułatwia kontrolowane porównanie algorytmów, lecz wyklucza bezpośrednie użycie planu w rzeczywistych lotach.
+
+Żesławska, analizując przydział zadań flocie bezzałogowych statków powietrznych (UAV), zestawia wymagania zadań z parametrami maszyn, a odległości między punktami przedstawia jako wagi krawędzi grafu \cite[s.~27--28]{zeslawska2026}. W tabeli~6.1 rozprawy zestawiono misje jednoetapowe i wieloetapowe,
+a na rysunku~6.5 pokazano rozmieszczenie punktów obsługi \cite[s.~96--97]{zeslawska2026}.
+To rozróżnienie przydaje się także przy prezentacji planu dostaw. Na mapie
+łatwo dostrzec, między którymi punktami odbywa się lot. Dopiero zestawienie
+z osią czasu pokazuje, czy jeden dron wykonuje dwie misje kolejno,
+czy dwa drony wykonują je równolegle. W niniejszym modelu taki podział pozwala postawić dwa osobne pytania. Najpierw sprawdza się, czy dron może zabrać dane przesyłki i wrócić do magazynu. Dopiero dopuszczalne przydziały można porównać pod względem dystansu lub czasu. Rozprawa analizuje również zmianę planu po wystąpieniu zdarzenia w trakcie misji \cite[rozdz.~4.5 i~6.4]{zeslawska2026}. Tutaj wszystkie zlecenia i parametry są znane przed rozpoczęciem symulacji.
+
+\section{Heurystyki konstrukcyjne}
+
+Heurystyka konstrukcyjna buduje plan krok po kroku. Klasyczny nearest neighbor wybiera najbliższy nieodwiedzony punkt. Działa szybko, lecz lokalnie korzystna decyzja może pogorszyć dalszą część trasy lub podział pracy.
+
+Zastosowana odmiana NN sprawdza dołączenie dostawy do ostatniej misji lub utworzenie nowej misji każdego drona. Ocenia cały częściowy harmonogram zgodnie z wybranym celem, a przy remisie uwzględnia kolejne cechy planu i identyfikatory.
+
+NN nie cofa wcześniejszych decyzji, ale uwzględnia flotę i cel badania. Pozostaje deterministycznym, szybkim punktem odniesienia.
+
+\section{Algorytmy genetyczne w optymalizacji kombinatorycznej}
+
+Algorytm genetyczny utrzymuje populację rozwiązań, wybiera lepsze osobniki i tworzy kolejne pokolenia przez krzyżowanie oraz mutację. Jego zachowanie zależy od reprezentacji, operatorów, selekcji i warunku zakończenia \cite{ref9,ref10,ref11}.
+
+Chromosom to uporządkowana lista identyfikatorów dostaw. Jeden identyfikator
+jest genem. Przykładowy chromosom $(\mathrm{P03},\mathrm{P01},\mathrm{P02})$
+oznacza, że program najpierw szuka miejsca dla P03, następnie dla P01
+i na końcu dla P02. Te trzy paczki mogą trafić do różnych dronów.
+
+W GA przydział wyznacza dekoder. Odczytuje kolejny gen i sprawdza,
+któremu dronowi można powierzyć daną dostawę. NN na tym samym etapie
+rozważa wszystkie pozostałe dostawy. Wspólne dla obu metod są reguły
+wykonalności i sposób liczenia wyniku. Różnią się tym, jak wybierają
+kolejną paczkę do przydzielenia.
+
+Każdy identyfikator występuje w chromosomie dokładnie raz. Tę własność
+zachowują zastosowany wariant krzyżowania porządkowego (OX) \cite{ref12}
+oraz dwie mutacje, czyli zamiana miejsc i odwrócenie fragmentu listy.
+Nie trzeba później usuwać duplikatów. Poprawna lista nie gwarantuje jednak,
+że flota może przewieźć każdą paczkę. Sprawdza to dekoder.
+
+GA bada wiele kolejności bez gwarancji odnalezienia optimum. Ziarno
+generatora liczb pseudolosowych pozwala odtworzyć losowania w tym samym
+środowisku. Uruchomienia z różnymi ziarnami pozwalają z kolei sprawdzić,
+czy dobry wynik powtarza się przy innych populacjach początkowych.
+
+\section{Kryteria jakości rozwiązania}
+
+Łączny dystans jest sumą długości wszystkich lotów, a makespan czasem zakończenia ostatniej misji. Pierwszy cel ogranicza skalę lotów, drugi sprzyja równoważeniu pracy floty. Dystans nie jest w tym modelu pełną miarą energii.
+
+Cele mogą być sprzeczne: większa liczba równoległych misji skraca czas, lecz może zwiększyć dystans przez dodatkowe powroty. Kilometrów i minut nie połączono arbitralną wagą; każde uruchomienie optymalizuje jeden cel.
+
+\section{Ocena statystyczna metod losowych}
+
+Trzydzieści powtórzeń GA zredukowano do mediany dla każdej pary scenariusz--cel, a następnie porównano ją z jednym wynikiem NN. Zachowuje to scenariusz jako jednostkę badania i ogranicza wpływ nietypowych wyników pojedynczej próby.
+
+Zastosowano dwustronny test Wilcoxona \cite{ref13}, korelację rangowo-biseryjną \cite{ref20}, bootstrapowy przedział ufności \cite{ref14} i korektę Holma dla rodzin porównań \cite{ref15}. Wniosek opiera się więc na kierunku, skali oraz niepewności efektu, a nie wyłącznie na wartości $p$.
+
+\section{Uzasadnienie wyboru metod}
+
+NN pozwala szybko zbudować plan odniesienia. GA sprawdza, czy wielokrotna
+zmiana kolejności przydzielania dostaw daje na tych samych mapach poprawę
+uzasadniającą dłuższe obliczenia. Aby to ocenić, w projekcie połączono
+generator danych, wspólny model oceny, oddzielne zbiory strojenia i testu
+oraz automatyczną analizę wyników.

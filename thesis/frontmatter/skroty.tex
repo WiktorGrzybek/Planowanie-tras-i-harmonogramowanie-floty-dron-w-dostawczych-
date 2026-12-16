@@ -1,0 +1,37 @@
+\chapter*{Wykaz skrótów i oznaczeń}
+\phantomsection\addcontentsline{toc}{chapter}{Wykaz skrótów i oznaczeń}
+
+\noindent NN oznacza metodę najbliższego sąsiada (\emph{nearest neighbor}), a~GA algorytm genetyczny (\emph{genetic algorithm}). Obie metody planują misje: od startu w magazynie, przez jedną lub więcej dostaw, aż do powrotu. Harmonogram obejmuje wszystkie misje floty.
+
+\medskip
+\noindent\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Oznaczenie & Znaczenie i jednostka \\
+\midrule
+VRP, UAV & problem trasowania pojazdów, bezzałogowy statek powietrzny \\
+GUI, CLI & interfejs graficzny i interfejs wiersza poleceń \\
+OX & krzyżowanie porządkowe dwóch kolejności dostaw \\
+IQR & rozstęp międzykwartylowy, czyli szerokość środkowej połowy wyników \\
+$o$, $D$, $K$ & magazyn, zbiór dostaw i zbiór dronów \\
+$n$, $m$, $h$ & liczba dostaw w scenariuszu, dronów we flocie i dostaw w jednej misji \\
+$i$, $j$, $k$, $r$ & identyfikator dostawy, pozycja w trasie, indeks drona i misja \\
+$x_i,y_i$ & współrzędne punktu dostawy w kilometrach \\
+$w_i$, $s_i$ & masa przesyłki [kg] i czas obsługi [min] \\
+$p_i$ & priorytet zapisany w danych, bez wpływu na porównanie \\
+$v_k$ & prędkość drona [km/h] \\
+$R_k^{\max}$, $W_k^{\max}$, $N_k^{\max}$ & limity długości lotu [km], masy [kg] i liczby dostaw na misję \\
+$a_k$, $\tau_k$ & chwila dostępności i czas przygotowania drona [min] \\
+$d(a,b)$, $L(r)$ & odległość między punktami i długość całej misji [km] \\
+$b_{kr}$, $e_{kr}$ & początek i koniec misji drona [min] \\
+$S$, $\mathcal{R}_k$ & harmonogram floty i lista misji jednego drona \\
+$f_{\mathrm{dist}}(S)$ & łączny dystans wszystkich misji [km] \\
+$C_k$ & chwila ostatniego powrotu drona $k$ [min], zero bez misji \\
+$C_{\max}=f_{\mathrm{time}}(S)$ & czas zakończenia ostatniej misji aktywnej floty [min] \\
+$F(S)$ & wartość wybranego celu po doliczeniu ewentualnych kar \\
+$U(S)$, $V(S)$ & liczby nieprzydzielonych dostaw i naruszeń ograniczeń \\
+$N_{s,c}$, $\widetilde{G}_{s,c}$ & wynik NN i mediana 30 wyników GA dla scenariusza $s$ i celu $c$ \\
+$\Delta_{s,c}$, $I_{s,c}$ & różnica NN minus GA w jednostce celu i poprawa GA względem NN [\%] \\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent W obu celach mniejsza wartość jest lepsza. Dodatnia różnica NN minus GA oznacza więc przewagę GA. Czas na osi harmonogramu podano w minutach symulacji, a czas wykonania programu w sekundach rzeczywistych.

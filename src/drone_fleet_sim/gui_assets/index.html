@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Lotnia · Planowanie dostaw</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 42 40">
+          <path fill="currentColor" d="m2 32 14-24 6 10-6 10h10l4 4zm20-21 4-7 15 26h-8z" /></svg
+        >Lotnia
+      </div>
+      <span class="mast-divider"></span><span class="mast-detail">Laboratorium tras</span>
+      <span class="local"><i></i>Symulacja lokalna</span>
+    </header>
+    <main>
+      <div class="lead">
+        <div>
+          <h1>Planowanie dostaw</h1>
+          <p>Rozmieść paczki, ustaw parametry floty i porównaj plany lotów.</p>
+        </div>
+        <div class="file-actions">
+          <button id="openFile" class="quiet" type="button">Wczytaj JSON</button>
+          <input id="upload" type="file" accept=".json,application/json" hidden />
+          <button id="save" class="quiet" type="button" disabled>
+            <span aria-hidden="true">↓</span> Zapisz JSON
+          </button>
+        </div>
+      </div>
+      <section class="config" aria-label="Ustawienia planowania">
+        <label>Scenariusz<select id="scenario"></select></label>
+        <label
+          >Algorytm<select id="algorithm">
+            <option value="both">Porównanie NN i GA</option>
+            <option value="nearest_neighbor">Najbliższy sąsiad (NN)</option>
+            <option value="genetic">Genetyczny (GA)</option>
+          </select></label
+        >
+        <label
+          >Cel optymalizacji<select id="objective">
+            <option value="makespan">Czas zakończenia floty</option>
+            <option value="total_distance">Łączny dystans floty</option>
+          </select></label
+        >
+        <label class="seed" title="Ta sama wartość odtwarza losowania algorytmu genetycznego."
+          >Ziarno GA<input id="seed" type="number" step="1" min="0" max="2147483647" value="42" required
+        /></label>
+        <button class="primary" id="run" type="button" disabled>
+          <span aria-hidden="true">▶</span> <span id="runText">Wyznacz trasy</span>
+        </button>
+      </section>
+      <div class="notice" role="status" id="notice">Wczytywanie scenariusza…</div>
+      <div class="workspace">
+        <section class="panel map-panel">
+          <div class="panel-head">
+            <div class="tabs" aria-label="Widok rozwiązania">
+              <button type="button" id="mapTab" aria-pressed="true">Mapa lotów</button
+              ><button type="button" id="scheduleTab" aria-pressed="false">Harmonogram</button>
+            </div>
+            <div class="choices" id="solutions" aria-label="Wyświetlany plan"></div>
+          </div>
+          <div id="mapPane">
+            <div class="map-frame">
+              <span class="map-caption">UKŁAD LOKALNY / KM</span>
+              <svg
+                id="map"
+                viewBox="0 0 760 360"
+                role="img"
+                aria-label="Mapa magazynu, dostaw i obliczonych misji"
+              ></svg>
+            </div>
+            <div class="map-tools">
+              <div class="legend" id="legend"></div>
+              <button id="addOnMap" type="button" class="add" aria-pressed="false">
+                ＋ Dodaj na mapie
+              </button>
+            </div>
+            <div id="mapHint" class="hint">Wybierz punkt dostawy, aby zmienić jego dane.</div>
+          </div>
+          <div id="schedulePane" hidden></div>
+        </section>
+        <section class="panel side">
+          <div class="panel-head">
+            <div class="tabs" aria-label="Dane scenariusza">
+              <button id="fleetTab" type="button" aria-pressed="true">
+                Flota <span id="fleetCount"></span></button
+              ><button id="deliveriesTab" type="button" aria-pressed="false">
+                Dostawy <span id="deliveryCount"></span>
+              </button>
+            </div>
+          </div>
+          <div class="side-scroll" id="items"></div>
+          <div class="side-bottom">
+            <button id="addItem" class="outlined" type="button">＋ Dodaj drona</button>
+          </div>
+        </section>
+      </div>
+      <section class="panel comparison">
+        <div class="result-head">
+          <div>
+            <h2>Wyniki planowania</h2>
+            <p id="compareIntro">Każdy algorytm dostaje te same dostawy i tę samą flotę.</p>
+          </div>
+          <span class="result-tag" id="resultTag">Brak planu</span>
+        </div>
+        <div id="results"></div>
+      </section>
+      <p class="footnote">
+        GA w demonstracji: 24 osobniki, do 35 pokoleń, zatrzymanie po 12 pokoleniach bez poprawy.
+        Czas obliczeń to czas pracy programu. Czas zakończenia floty obejmuje symulowane misje.
+      </p>
+    </main>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <form id="editForm">
+        <div class="dialog-head">
+          <h2 id="editorTitle">Edycja</h2>
+          <button class="x" id="close" type="button" aria-label="Zamknij">×</button>
+        </div>
+        <p id="editorHint"></p>
+        <div class="fields" id="fields"></div>
+        <p role="alert" id="editError"></p>
+        <div class="dialog-actions">
+          <button type="button" id="remove" class="danger">Usuń</button
+          ><button type="button" id="cancel" class="quiet">Anuluj</button
+          ><button class="primary" type="submit">Zastosuj</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -1,6 +1,11 @@
+from dataclasses import replace
+from functools import partial
+
 import pytest
 
 from drone_fleet_sim.algorithms import GeneticAlgorithmConfig, solve_genetic, solve_nearest_neighbor
+from drone_fleet_sim.algorithms import genetic
+from drone_fleet_sim.evaluation import build_drone_schedule, cached_schedule_builder
 from drone_fleet_sim.models import Delivery, Drone, Scenario
 from drone_fleet_sim.objective import ObjectiveConfig, ObjectiveMetric
 from drone_fleet_sim.algorithms.genetic import _mean_population_fitness, decode_permutation
@@ -197,6 +202,38 @@ def test_population_mean_counts_duplicate_chromosomes() -> None:
     assert _mean_population_fitness(population, fitness) == 3.0
 
 
+@pytest.mark.parametrize("metric", list(ObjectiveMetric))
+def test_genetic_cache_preserves_winner_without_decoding_twice(monkeypatch, metric):
+    scenario = simple_scenario()
+    objective = ObjectiveConfig(metric)
+    config = GeneticAlgorithmConfig(population_size=12, generations=8, seed=7)
+    original = genetic._decode_permutation
+    evaluated = {}
+
+    def record(scenario, chromosome, *args):
+        assert chromosome not in evaluated
+        evaluated[chromosome] = original(scenario, chromosome, *args)
+        return evaluated[chromosome]
+
+    monkeypatch.setattr(genetic, "_decode_permutation", record)
+    result = solve_genetic(scenario, config, objective)
+    winner = tuple(result.solution.metadata["chromosome"])
+    assert result.unique_chromosomes_evaluated == len(evaluated)
+    assert len(evaluated) < result.fitness_evaluation_requests
+    assert result.solution.schedules == evaluated[winner].schedules
+    assert result.solution.objective_value == min(s.objective_value for s in evaluated.values())
+
+
+def test_last_generation_does_not_create_unused_children(monkeypatch):
+    def unexpected_selection(*args):
+        pytest.fail("Po ostatniej ocenie nie tworzymy kolejnej populacji.")
+
+    monkeypatch.setattr(genetic, "_tournament_select", unexpected_selection)
+    result = solve_genetic(simple_scenario(), GeneticAlgorithmConfig(generations=1))
+    assert result.generations_executed == 1
+    assert not result.early_stopped
+
+
 def test_decoder_rejects_duplicate_and_missing_delivery() -> None:
     with pytest.raises(ValueError, match="duplikaty: A.*brakujące: B"):
         decode_permutation(simple_scenario(), ("A", "A", "C", "D"))
@@ -251,3 +288,39 @@ def test_empty_scenario_is_feasible_for_both_algorithms() -> None:
     assert nn.feasible and ga.feasible
     assert nn.objective_value == 0.0
     assert ga.objective_value == 0.0
+
+
+@pytest.mark.parametrize("metric", list(ObjectiveMetric))
+def test_cached_planning_matches_full_recalculation(monkeypatch, metric):
+    scenario = one_drone_multi_trip_scenario()
+    objective = ObjectiveConfig(metric)
+    config = GeneticAlgorithmConfig(population_size=8, generations=4, seed=13)
+
+    nn = solve_nearest_neighbor(scenario, objective)
+    ga = solve_genetic(scenario, config, objective)
+
+    def uncached(scenario):
+        return partial(build_drone_schedule, scenario)
+
+    for module in ("nearest_neighbor", "genetic"):
+        monkeypatch.setattr(
+            f"drone_fleet_sim.algorithms.{module}.cached_schedule_builder", uncached
+        )
+    assert solve_nearest_neighbor(scenario, objective) == nn
+    assert solve_genetic(scenario, config, objective) == ga
+
+
+def test_cached_schedules_are_local_to_the_edited_scenario():
+    scenario = simple_scenario()
+    drone = scenario.drones[0]
+    original = cached_schedule_builder(scenario)
+    trips = (("A", "B"), ("C",))
+    plan = original(drone, trips)
+    assert original(drone, trips) is plan
+    # Zmieniona ostatnia misja zachowuje obliczony plan wcześniejszej misji.
+    assert original(drone, (trips[0], ("D",))).trips[0] is plan.trips[0]
+
+    moved = replace(scenario, depot_x=9.0)
+    recomputed = cached_schedule_builder(moved)(drone, trips)
+    assert recomputed == build_drone_schedule(moved, drone, trips)
+    assert recomputed.total_distance_km != plan.total_distance_km

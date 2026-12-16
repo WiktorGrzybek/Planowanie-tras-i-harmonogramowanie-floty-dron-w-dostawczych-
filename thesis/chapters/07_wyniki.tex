@@ -1,0 +1,276 @@
+\chapter{Wyniki i dyskusja}
+
+W 58 z 60 scenariuszy ostatni dron wracał wcześniej w planie GA.
+Przy ocenie długości tras wynik zależał od wielkości zadania.
+Najwyraźniej widać to na mapach z 50 dostawami. Na 18 z 20 takich
+map GA uzyskał krótszy czas zakończenia, natomiast na wszystkich 20
+krótszy dystans uzyskał NN. Każdy z tych celów optymalizowano oddzielnie.
+
+\section{Kompletność i wykonalność}
+
+Walidacja potwierdziła 3720 rekordów, w tym 120 wyników NN i 3600 wyników
+GA. Nie wykryto duplikatów, brakujących ziaren ani obcych konfiguracji.
+W każdym uruchomieniu wszystkie dostawy przydzielono dokładnie raz.
+Pełna wykonalność jest zgodna z konstrukcją generatora i możliwością
+wielokrotnego wykorzystania drona. Sama w sobie nie pozwala wybrać
+lepszego algorytmu.
+
+\section{Wyniki ogólne}
+
+Tabela~\ref{tab:wyniki-ogolne} obejmuje po 60 par scenariuszowych dla każdego celu. Różnicę NN--GA obliczono najpierw dla każdego scenariusza, a potem wyznaczono medianę różnic. Dlatego nie musi być ona równa różnicy median NN i GA z dwóch pierwszych wierszy.
+
+Dla makespanu mediana poprawy wyniosła 14,19\%, a mediana skrócenia harmonogramu 9,87 min. Skorygowana wartość $p$ jest znacznie mniejsza od 0,05. Korelacja rangowo-biseryjna wyniosła 0,997, co wskazuje bardzo duży i prawie jednokierunkowy efekt. Przedział ufności mediany różnicy od 8,61 do 11,92 min nie obejmuje zera.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Ogólne porównanie NN i GA}
+  \label{tab:wyniki-ogolne}
+  \small
+\begin{tabular}{@{}lrr@{}}
+    \toprule Miara & Czas zakończenia & Łączny dystans \\ \midrule
+    Mediana NN & 72,99 min & 133,77 km \\
+    Mediana GA & 60,35 min & 129,14 km \\
+    Mediana różnicy NN minus GA & 9,87 min & 4,71 km \\
+    Mediana poprawy względnej & 14,19\% & 6,58\% \\
+    95\% przedział ufności mediany różnicy & [8,61; 11,92] min & [2,01; 7,97] km \\
+    Wartość $p$ przed korektą & $1{,}90\cdot10^{-11}$ & 0,373 \\
+    Wartość $p$ po korekcie Holma & $3{,}79\cdot10^{-11}$ & 0,373 \\
+    Korelacja rangowo-biseryjna & 0,997 & 0,133 \\
+    \bottomrule
+  \end{tabular}
+
+\zrodlo{Opracowanie własne na podstawie wyników benchmarku.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{improvement_overall.png}
+  \caption[Procentowa poprawa GA względem NN]{Procentowa poprawa GA względem NN.
+  Pozioma kreska w pudełku oznacza medianę, a jego brzegi pierwszy i trzeci kwartyl.
+  Wynik poniżej zera oznacza przewagę NN.}
+\zrodlo{Opracowanie własne na podstawie wyników benchmarku.}
+\end{figure}
+
+
+\paragraph{Dlaczego dla dystansu przedział ufności i test dają inny obraz?}
+Mediana różnicy wyniosła 4,71~km, a jej przedział ufności od 2,01 do
+7,97~km. Mimo to test Wilcoxona po korekcie Holma dał $p=0{,}373$.
+Te dwie procedury odpowiadają na różne pytania. Bootstrap opisuje
+niepewność mediany. Test rang uwzględnia dodatkowo, czy największe
+bezwzględne różnice przemawiają za tą samą metodą co mniejsze różnice.
+
+W 39 scenariuszach GA wyznaczył krótsze trasy, w 20 krótsze były trasy
+NN, a raz uzyskano remis. Straty GA na największych mapach były na tyle
+duże, że suma rang po stronie NN wyniosła 767, a po stronie GA 1003.
+Stąd efekt rangowo-biseryjny wyniósł zaledwie
+$(1003-767)/(1003+767)\approx 0{,}133$. Środkowe 50\% różnic dystansu
+mieściło się między $-10{,}03$ a $12{,}24$~km. Dla czasu zakończenia
+analogiczne granice wyniosły 6,19 i 15,18~min.
+
+Zestawienie różnych rozmiarów map utrudnia interpretację wyniku dystansu
+jako jednolitego przesunięcia symetrycznego rozkładu. Dodatnia mediana
+opisuje ten zbiór, ale ustalony test nie potwierdził ogólnej przewagi GA.
+Nie jest to również dowód równoważności obu metod.
+
+\section{Wpływ rozmiaru instancji}
+
+Każda grupa rozmiaru obejmuje 20 scenariuszy. W ostatniej kolumnie
+tabeli~\ref{tab:rozmiary} podano kolejno liczbę wygranych GA, wygranych
+NN i remisów. Wygrana oznacza mniejszą wartość celu po sprowadzeniu
+30 prób GA do mediany. Podział według rozmiaru ma charakter eksploracyjny.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Porównanie algorytmów według liczby dostaw}
+  \label{tab:rozmiary}
+  \small
+  \begin{tabular}{@{}lrrrrl@{}}
+    \toprule Cel & Dostawy & NN--GA & Poprawa GA & $p$ Holma & GA / NN / remis \\ \midrule
+    Makespan & 10 & 13,67 min & 24,08\% & $5{,}72\cdot10^{-6}$ & 20 / 0 / 0 \\
+    Makespan & 25 & 10,61 min & 16,87\% & $5{,}72\cdot10^{-6}$ & 20 / 0 / 0 \\
+    Makespan & 50 & 6,28 min & 7,64\% & $9{,}54\cdot10^{-6}$ & 18 / 2 / 0 \\
+    Dystans & 10 & 6,80 km & 12,14\% & $1{,}32\cdot10^{-4}$ & 19 / 0 / 1 \\
+    Dystans & 25 & 14,33 km & 10,08\% & $5{,}72\cdot10^{-6}$ & 20 / 0 / 0 \\
+    Dystans & 50 & $-18{,}40$ km & $-8{,}74$\% & $5{,}72\cdot10^{-6}$ & 0 / 20 / 0 \\
+    \bottomrule
+  \end{tabular}
+\zrodlo{Opracowanie własne na podstawie wyników benchmarku.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{improvement_by_size.png}
+  \caption{Poprawa GA względem NN według liczby dostaw}
+\zrodlo{Opracowanie własne na podstawie wyników benchmarku.}
+\end{figure}
+
+
+Przy zwiększeniu liczby dostaw z 10 do 50 mediana poprawy czasu spadła
+z 24,08\% do 7,64\%. Dla dystansu zmienił się również znak wyniku.
+Przy 50 dostawach mediana różnicy NN minus GA wyniosła $-18{,}40$~km.
+Ujemna poprawa $-8{,}74\%$ oznacza dłuższą trasę GA względem NN.
+
+Możliwym wyjaśnieniem jest stały budżet GA przy szybko rosnącej liczbie
+kolejności dostaw. Równocześnie z liczbą dostaw zmieniała się jednak
+liczebność floty z dwóch do sześciu dronów. Z badania nie można wyodrębnić
+wpływu samego budżetu, samej liczby dostaw ani samej liczby dronów.
+
+\section{Rozkład przestrzenny i profil ograniczeń}
+
+Każda grupa rozkładu i profilu obejmuje 30 scenariuszy. Przewaga GA dla makespanu utrzymuje się we wszystkich grupach.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Wyniki eksploracyjne według rozkładu i ograniczeń}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule Czynnik & Poziom & Poprawa czasu & $p$ Holma & Poprawa dystansu & $p$ Holma \\ \midrule
+    Rozkład & skupiony & 12,90\% & $3{,}73\cdot10^{-9}$ & 5,11\% & 0,922 \\
+    Rozkład & równomierny & 16,36\% & $9{,}31\cdot10^{-9}$ & 10,08\% & 0,786 \\
+    Ograniczenia & standardowe & 17,46\% & $7{,}45\cdot10^{-9}$ & 9,32\% & 0,938 \\
+    Ograniczenia & zaostrzone & 11,05\% & $7{,}45\cdot10^{-9}$ & 5,70\% & 0,938 \\
+    \bottomrule
+  \end{tabular}}
+\zrodlo{Opracowanie własne na podstawie wyników benchmarku.}
+\end{table}
+
+Dla dystansu w każdej grupie mediana poprawy była dodatnia, ale w żadnej
+różnica nie osiągnęła istotności po korekcie. Każda grupa zawiera trzy
+rozmiary map. Różne wartości poprawy dla rozkładu skupionego i równomiernego
+nie dowodzą, że sam rozkład wpłynął na przewagę algorytmu. Testy porównują
+metody wewnątrz grup, a nie wielkości efektu między grupami.
+
+\section{Puste powroty i liczba misji}
+
+Po ostatniej dostawie dron wraca do magazynu bez ładunku.
+Każda misja kończy się jednym takim powrotem. Liczba misji
+opisuje więc liczbę pustych powrotów, a suma ich długości pozwala
+ocenić, ile kilometrów flota pokonuje bez paczek.
+W tabeli~\ref{tab:powroty} pokazano mediany scenariuszowe zagregowane
+tak samo jak wyniki główne.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Mediany długości pustych powrotów i liczby misji}
+  \label{tab:powroty}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule Wybrany cel & Metoda & Puste powroty [km] & Liczba misji \\ \midrule
+    Czas zakończenia & NN & 57,32 & 9 \\
+    Czas zakończenia & GA & 38,22 & 9 \\
+    Łączny dystans & NN & 51,30 & 9 \\
+    Łączny dystans & GA & 29,11 & 7,5 \\ \bottomrule
+  \end{tabular}
+  \zrodlo{Opracowanie własne na podstawie \path{overall_comparison.csv}.}
+\end{table}
+
+Przy optymalizacji czasu mediana liczby misji była taka sama dla obu
+metod, a mimo to długości pustych powrotów różniły się wyraźnie.
+Znaczenie ma również to, który odbiorca jest ostatni. Jeśli leży bliżej
+magazynu, dron wraca krótszą drogą, chociaż dotarcie do niego przez
+wcześniejsze punkty mogło wymagać dłuższego lotu. Z samej długości
+powrotów nie można zatem wnioskować o pełnym dystansie floty.
+Każdy rzeczywisty plan zawiera całkowitą liczbę misji. Wartość 7,5
+wynika z uśrednienia dwóch środkowych wartości przy obliczaniu mediany.
+
+
+\section{Powtarzalność wyników GA}
+
+Dodatkowo sprawdzono, jak bardzo zmienia się wynik przy powtórzeniu GA
+na tej samej mapie. Dla każdej mapy obliczono rozstęp międzykwartylowy
+(IQR), czyli różnicę między trzecim i pierwszym kwartylem z 30 prób.
+W tabeli~\ref{tab:zmiennosc} podano mediany tych rozstępów dla 20 map
+każdego rozmiaru. Osobno policzono, ile z 600 uruchomień w danej grupie
+zakończono przed limitem pokoleń.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Zmienność wyników i wcześniejsze zatrzymanie GA}
+  \label{tab:zmiennosc}
+  \small
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule Cel & Dostawy & Mediana IQR & \makecell[r]{Mediana liczby\\pokoleń}
+       & \makecell[r]{Próby zakończone\\przed limitem} \\ \midrule
+    Czas zakończenia & 10 & 0,00 min & 59 & 592 / 600 \\
+    Czas zakończenia & 25 & 1,79 min & 98 & 430 / 600 \\
+    Czas zakończenia & 50 & 1,70 min & 98 & 428 / 600 \\
+    Łączny dystans & 10 & 0,00 km & 59 & 600 / 600 \\
+    Łączny dystans & 25 & 4,66 km & 139,5 & 337 / 600 \\
+    Łączny dystans & 50 & 9,45 km & 141 & 337 / 600 \\ \bottomrule
+  \end{tabular}
+  \zrodlo{Obliczenia własne na podstawie 3600 rekordów GA z \path{raw_results.csv}.}
+\end{table}
+
+Przy 10 dostawach mediana IQR była zerowa dla obu celów. Oznacza to,
+że na wielu mapach środkowa połowa wyników miała tę samą wartość.
+Nie oznacza to identyczności wszystkich tras ani znalezienia optimum.
+Przy optymalizacji dystansu rozrzut wzrósł do 9,45~km dla 50 dostaw.
+
+Na każdej z 20 największych map sprawdzono też, ile razy pojedyncza próba GA
+dała krótszy dystans niż NN. Najwyższy wynik to 11 na 30 prób.
+Pojedynczy korzystny wynik GA był więc możliwy nawet wtedy, gdy mediana
+przemawiała za NN na wszystkich mapach tej grupy. Ten przekrój ma charakter
+opisowy. Nie zmieniano na jego podstawie parametrów ani reguły porównania.
+
+\section{Czas obliczeń}
+
+W porównaniu ogólnym najpierw obliczono medianę czasu 30 prób GA na
+każdej mapie, a następnie medianę 60 otrzymanych wartości.
+Dla celu czasowego mediana czasu pracy programu wyniosła 0,053~s
+dla NN i 44,20~s dla GA. Dla dystansu było to odpowiednio 0,045~s
+i 41,98~s. Ilorazy median obliczone przed zaokrągleniem wyniosły około
+834 i 933. Są to wyniki dla wersji 0.6.1 i konfiguracji badawczych.
+Czas wyświetlany w planerze dotyczy innego budżetu obliczeń.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{runtime_by_size.png}
+  \caption[Czas działania algorytmów według liczby dostaw]{Mediany czasów pojedynczych uruchomień w grupach po 20 map. Ze względu na wspólną skalę słupki NN są bliskie zeru.}
+  \label{fig:czasy}
+\zrodlo{Opracowanie własne na podstawie wyników benchmarku.}
+\end{figure}
+
+
+
+Na rysunku~\ref{fig:czasy} każdy słupek GA opisuje 600 pomiarów dla
+jednego rozmiaru i celu. Przy 10 dostawach i optymalizacji czasu mediana
+wyniosła 4,37~s dla GA i 0,004~s dla NN. Przy 50 dostawach było to
+158,40~s i 0,393~s. W największej grupie różnica czasu oczekiwania na plan
+przekroczyła więc dwie i pół minuty.
+
+Suma zarejestrowanych czasów 120 prób NN i 3600 prób GA wyniosła
+235\,932,98~s, czyli około 65 godzin i 32 minuty. Obejmuje ona wszystkie
+powtórzenia obu celów. Do wyznaczenia pojedynczego planu w interfejsie
+wystarcza jedno wywołanie wybranej metody.
+
+\section{Odpowiedzi na pytania i weryfikacja hipotez}
+
+\begin{description}[leftmargin=14mm,labelwidth=11mm,itemsep=0.3em]
+\item[PB1] Wyniki wspierają H1. GA skrócił czas do ostatniego powrotu
+w 58 scenariuszach, a mediana zysku wyniosła 9,87~min.
+\item[PB2] Nie uzyskano wystarczających podstaw do przyjęcia H2.
+Wynik dystansowy zależał od rozmiaru zadania.
+\item[PB3] Mediana poprawy czasu była dodatnia w każdym badanym
+przekroju. Dla dystansu kierunek zmienił się przy 50 dostawach.
+Podział według rozkładu punktów ani profilu ograniczeń nie ujawnił
+istotnej przewagi dystansowej którejkolwiek metody.
+\item[PB4] Obie metody przydzieliły wszystkie paczki. NN potrzebował
+ułamka sekundy w typowym przypadku, a GA kilkudziesięciu sekund.
+\end{description}
+
+\section{Dyskusja}
+
+Przewaga czasowa GA ma znaczenie praktyczne wtedy, gdy decyzję można
+przygotować z wyprzedzeniem. Jeżeli drony czekają na plan, do czasu
+operacji trzeba doliczyć czas obliczeń. Przykładowo zysk dwóch minut
+w harmonogramie nie skróci całej operacji, jeśli na wyznaczenie planu
+trzeba czekać trzy minuty dłużej. Jest to przykład interpretacji,
+a nie trzeci cel optymalizacji. W badaniu czas obliczeń raportowano
+oddzielnie od symulowanego czasu lotów.
+
+Badanie porównuje konkretną odmianę NN z GA wykorzystującym określony
+dekoder. Nie wyznaczono rozwiązań optymalnych, dlatego nie wiadomo,
+jak daleko lepszy z dwóch planów znajduje się od optimum.
+Taki zakres porównania jest istotny przy ocenie heurystyk \cite{ref11}.
+Po uzyskaniu wyników na zbiorze testowym nie zmieniano parametrów GA
+w celu poprawienia niekorzystnego wyniku dla 50 dostaw.

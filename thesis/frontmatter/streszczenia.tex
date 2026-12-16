@@ -1,0 +1,23 @@
+\chapter*{Streszczenie pracy}
+\phantomsection\addcontentsline{toc}{chapter}{Streszczenie pracy}
+
+Celem pracy było porównanie dwóch sposobów planowania dostaw z jednego magazynu z użyciem floty dronów o zróżnicowanych parametrach. Każdy dron może wykonać kilka misji. Symulator przydziela przesyłki i buduje harmonogram, uwzględniając m.in. udźwig, zasięg i czas przygotowania do następnego lotu. Interfejs graficzny umożliwia prześledzenie przydziału na własnym przykładzie.
+
+Porównano heurystykę najbliższego sąsiada (NN) i algorytm genetyczny (GA). Badano osobno łączny dystans floty i czas zakończenia ostatniej misji. Po strojeniu na 24 scenariuszach użyto 60 odrębnych scenariuszy testowych. Dla każdej pary scenariusz--cel jeden wynik NN zestawiono z medianą 30 uruchomień GA.
+
+Mediana skrócenia czasu pracy floty przez GA wyniosła 9,87~min, a mediana poprawy względnej 14,19\%. Test Wilcoxona z korektą Holma wykazał istotną różnicę między metodami dla tego celu. Dla dystansu dodatnia mediana poprawy (6,58\%) nie przełożyła się na istotną różnicę ogólną. Przy 50 dostawach krótsze trasy wyznaczał NN. Oba algorytmy uzyskały wykonalne plany we wszystkich próbach. Obliczenia GA trwały typowo ponad 800 razy dłużej.
+
+\medskip\noindent\textbf{Słowa kluczowe:} drony dostawcze, planowanie tras, harmonogramowanie, algorytm genetyczny, symulacja.
+
+\selectlanguage{english}
+\chapter*{Abstract}
+\phantomsection\addcontentsline{toc}{chapter}{Abstract}
+
+This thesis compares two approaches to planning deliveries from a single depot with a heterogeneous fleet of drones. Each drone can fly several trips. The simulator assigns parcels and schedules trips subject to payload, range and turnaround constraints. A graphical interface lets users inspect the resulting assignments on their own maps.
+
+A nearest-neighbor heuristic (NN) and a genetic algorithm (GA) were evaluated separately for total fleet distance and time to completion (makespan). The GA was tuned on 24 scenarios. Evaluation used 60 separate test scenarios. For each scenario and objective, one NN result was paired with the median of 30 GA runs.
+
+The median reduction in makespan was 9.87 minutes, with a median relative improvement of 14.19\%. A Wilcoxon signed-rank test with Holm correction found a statistically significant difference for this objective. For total distance, the median improvement of 6.58\% did not yield a statistically significant overall difference. With 50 deliveries, NN produced shorter routes. Both algorithms returned feasible plans in every run. Typical GA computation times were over 800 times longer.
+
+\medskip\noindent\textbf{Keywords:} delivery drones, vehicle routing, scheduling, genetic algorithm, simulation.
+\selectlanguage{polish}

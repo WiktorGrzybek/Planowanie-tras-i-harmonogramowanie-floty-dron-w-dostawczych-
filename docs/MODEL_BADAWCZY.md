@@ -1,68 +1,65 @@
 # Model badawczy
 
-## Problem i zakres
+## Co planuje program
 
-Badany jest statyczny i deterministyczny problem planowania tras oraz
-harmonogramowania heterogenicznej floty dronów na euklidesowej mapie 2D.
-Wszystkie misje rozpoczynają się i kończą w jednym wspólnym magazynie.
+Program układa dostawy dla kilku dronów działających z jednego magazynu.
+Wszystkie zamówienia są znane przed rozpoczęciem obliczeń, a odległość między
+punktami jest liczona na płaskiej mapie 2D.
 
-Dostawa ma identyfikator, współrzędne, masę i czas obsługi. Dron ma prędkość,
-zasięg, udźwig, limit dostaw na misję, czas dostępności oraz techniczny czas
-przygotowania `turnaround_time_min`. Jedna misja może obsłużyć wiele dostaw, a
-jeden dron może wykonać wiele kolejnych misji. Każda dostawa musi zostać
-przydzielona dokładnie raz.
+Dostawa zawiera położenie, masę i czas obsługi. Dron ma prędkość, zasięg,
+udźwig, limit dostaw na misję, czas dostępności i czas przygotowania do
+następnego lotu. Każda misja zaczyna się i kończy w magazynie.
 
-Zasięg `max_range_km` dotyczy pełnej pętli magazyn–klienci–magazyn i jest
-sprawdzany oddzielnie dla każdej misji. Po powrocie i przygotowaniu technicznym
-przyjmowane jest pełne odnowienie źródła energii; projekt nie modeluje
-szczegółowej fizyki baterii.
-
-## Struktura rozwiązania
+## Postać rozwiązania
 
 ```text
 Solution
-└── DroneSchedule [po jednym na drona]
-    └── TripPlan [zero lub wiele kolejnych misji]
-        └── delivery_ids [jedna lub wiele dostaw]
+└── DroneSchedule      harmonogram jednego drona
+    └── TripPlan       jedna zamknięta misja
+        └── Delivery   dostawy w kolejności obsługi
 ```
 
-Harmonogram uwzględnia `available_from_min`, czas lotu, czasy obsługi i przerwy
-techniczne. Makespan jest najpóźniejszym końcem pracy wśród dronów, które
-wykonały przynajmniej jedną misję.
+Jedna misja może zawierać kilka dostaw. Jeden dron może wykonać kilka misji.
+Każda dostawa musi zostać przypisana dokładnie raz.
 
-## Algorytmy i kryteria
+Misja jest wykonalna, gdy jednocześnie:
 
-Nearest neighbor jest szybkim algorytmem bazowym. Prosty algorytm genetyczny
-korzysta z reprezentacji permutacyjnej, krzyżowania OX oraz mutacji swap i
-inversion. Operatory zachowują poprawność permutacji. Sztuczna procedura repair,
-2-opt i insertion nie należą do głównej metody; mogą być rozpatrzone jedynie w
-przyszłości.
+- jej pełna długość, łącznie z powrotem, nie przekracza zasięgu drona,
+- suma mas przesyłek mieści się w udźwigu,
+- liczba dostaw nie przekracza limitu drona.
 
-Każde uruchomienie minimalizuje dokładnie jedno kryterium:
+Po powrocie i przerwie technicznej model przyjmuje pełną gotowość do kolejnej
+misji. Nie jest to szczegółowy model baterii.
 
-- `total_distance` — sumę pełnych długości wszystkich misji w km,
-- `makespan` — czas zakończenia całego harmonogramu w min.
+## Porównywane algorytmy
 
-Kilometry i minuty nie są łączone. Pusty powrót jest częścią pełnej trasy,
-dlatego `empty_distance_km` jest raportowany osobno, lecz nie jest ponownie
-dodawany do celu. Kary za brak przypisania lub naruszenie ograniczeń służą
-wyłącznie ocenie rozwiązań niewykonalnych. Pole `priority` nie wpływa na główne
-porównanie.
+**Nearest neighbor (NN)** buduje plan krok po kroku. W każdym kroku wybiera
+najlepszy obecnie wykonalny ruch. Działa szybko i zawsze daje ten sam wynik dla
+tych samych danych, lecz nie cofa wcześniejszych decyzji.
 
-## Metryki
+**Algorytm genetyczny (GA)** przeszukuje różne kolejności dostaw. Chromosom jest
+permutacją identyfikatorów dostaw, a dekoder GA zamienia go w misje.
+Krzyżowanie OX oraz mutacje zamiany i odwrócenia fragmentu zachowują poprawną
+permutację.
 
-Raportowane są: wartość celu, łączny i pusty dystans, makespan, czasy lotu,
-obsługi i przygotowań, liczba misji, wykonalność, nieprzydzielone dostawy,
-runtime, seed i pełna konfiguracja GA. Dla GA rejestrowane są również liczba
-wykonanych pokoleń, wszystkie żądania oceny fitness, liczba unikalnych
-chromosomów rzeczywiście ocenionych oraz wystąpienie early stopping.
+## Cele i metryki
 
-Jednostką głównej analizy statystycznej jest scenariusz. Trzydzieści powtórzeń
-GA służy do wyznaczenia jednej mediany scenariuszowej i nie jest traktowane jako
-trzydzieści niezależnych scenariuszy.
+Każde uruchomienie minimalizuje jeden cel:
 
-## Poza zakresem
+- `total_distance` — sumę długości wszystkich misji w kilometrach,
+- `makespan` — moment zakończenia ostatniej misji w minutach.
 
-Główna wersja nie obejmuje pogody i wiatru, przeszkód i kolizji, stref zakazu
-lotów, map GPS, okien czasowych, dynamicznych zamówień, szczegółowego modelu
-energii, uczenia maszynowego, GUI ani lotów rzeczywistych dronów.
+Kilometry i minuty nie są łączone w jedną arbitralną wartość. Pusty dystans
+jest częścią pełnej trasy i dlatego nie jest dodawany ponownie. Program
+dodatkowo raportuje między innymi liczbę misji, wykonalność, czas obliczeń i
+nieprzydzielone dostawy.
+
+## Zakres wyników
+
+Wnioski dotyczą wyłącznie przyjętej symulacji. Projekt nie obejmuje pogody,
+kolizji, stref zakazu lotów, GPS, okien czasowych, zamówień dynamicznych,
+szczegółowego modelu energii ani rzeczywistych lotów. Planer graficzny pozwala
+zmieniać parametry scenariusza i sprawdzać przydział na mapie. Gdy paczka
+przekracza udźwig wszystkich dronów, użytkownik widzi jej identyfikator na
+mapie i przyczynę pod tabelą. Program sprawdza też, czy choć jeden dron
+spełnia jednocześnie warunek udźwigu i zasięgu dla lotu z powrotem do bazy.

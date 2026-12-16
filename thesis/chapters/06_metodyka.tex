@@ -1,0 +1,195 @@
+\chapter{Metodyka eksperymentu}
+
+\section{Plan badania}
+
+Eksperyment zaplanowano przed analizą końcowych wyników. Protokół w wersji 1.0.0 określa poziomy czynników, liczby replik, cele, kandydatów strojenia, liczbę powtórzeń GA i sposób wyznaczania ziaren generatora liczb pseudolosowych. Pozwala to odróżnić decyzje podjęte wcześniej od interpretacji wykonanej po poznaniu wyników. Układ obejmuje trzy rozmiary instancji, dwa rozkłady przestrzenne i dwa profile ograniczeń.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Czynniki pełnego układu eksperymentalnego}
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule Czynnik & Poziomy & Znaczenie \\ \midrule
+    Liczba dostaw & 10, 25, 50 & Rozmiar przestrzeni decyzyjnej i obciążenie floty. \\
+    Rozkład przestrzenny & równomierny, skupiony & Punkty rozproszone na mapie albo tworzące trzy skupiska. \\
+    Profil ograniczeń & standardowy, zaostrzony & Zakres udźwigu, zasięgu, prędkości, limitu dostaw i przerw. \\
+    Cel & łączny dystans, makespan & Osobne uruchomienia, bez ważonego łączenia jednostek. \\
+    Algorytm & NN, GA & Deterministyczna metoda bazowa i metoda populacyjna. \\
+    \bottomrule
+  \end{tabularx}
+\zrodlo{Opracowanie własne.}
+\end{table}
+
+Dla każdej z $3\cdot2\cdot2=12$ kombinacji czynników wylosowano dwie
+mapy do strojenia i pięć innych do testu. Powstały odpowiednio 24 i 60
+scenariuszy. Wartość bazowa ziarna wynosiła 20\,000 dla strojenia
+i 10\,000 dla testu. Zbiory mają rozłączne nazwy, ziarna i pliki.
+Przy strojeniu program przyjmuje wyłącznie ścieżki zbioru \texttt{tuning}.
+Próba wskazania pliku testowego powoduje błąd.
+
+\section{Generator scenariuszy}
+
+W rozkładzie równomiernym współrzędne dostaw są losowane na mapie bez preferowanego centrum. W rozkładzie skupionym generator tworzy trzy centra i losuje punkty wokół nich z odchyleniem równym 0,14 połowy szerokości mapy. Profil ograniczeń wpływa zarówno na parametry dostaw, jak i floty. Zaostrzenie nie oznacza ręcznego modyfikowania pojedynczej instancji, lecz użycie innego, z góry zapisanego zakresu.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Zakresy parametrów generatora scenariuszy}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule Parametr & Profil standardowy & Profil zaostrzony \\ \midrule
+    Połowa szerokości mapy & 10 km & 7,5 km \\
+    Masa dostawy & 0,35--1,25 kg & 0,70--1,40 kg \\
+    Czas obsługi & 0,5--1,5 min & 0,75--1,75 min \\
+    Prędkość drona & 42--58 km/h & 38--52 km/h \\
+    Zasięg misji & 32--38 km & 22--25 km \\
+    Udźwig & 4,0--5,0 kg & 2,4--3,2 kg \\
+    Limit dostaw w misji & 5--7 & 3--4 \\
+    Dostępność od & 0--2 min & 0--4 min \\
+    Czas techniczny & 4--6 min & 6--8 min \\
+    \bottomrule
+  \end{tabular}
+\zrodlo{Opracowanie własne.}
+\end{table}
+
+Liczebność floty jest powiązana z rozmiarem: dla 10 dostaw generowane są 2 drony, dla 25 dostaw 4, a dla 50 dostaw 6. Generator po utworzeniu instancji sprawdza wszystkie wartości i indywidualną obsługiwalność dostaw. Pełny manifest zapisuje nazwę zbioru, czynniki, numer repliki, ziarno, wersję protokołu i generatora oraz skrót pliku. Dzięki temu późniejsze ręczne przesunięcie albo edycja JSON zostanie wykryta.
+
+
+\section{Strojenie algorytmu genetycznego}
+
+W strojeniu porównano sześć konfiguracji. Iloczyn liczebności populacji i maksymalnej liczby pokoleń wynosił w każdym przypadku 12\,000. Był to górny limit liczby żądań oceny osobników. Dla każdej z trzech par populacja–pokolenia sprawdzono prawdopodobieństwo mutacji 0,15 i 0,30. Pozostałe parametry zamrożono: krzyżowanie 0,90, turniej 3, elita 4, stagnacja 45 i inicjalizacja losowa.
+
+Każdą konfigurację uruchomiono pięć razy dla każdej mapy i każdego celu.
+Dało to $24\cdot 2\cdot 6\cdot 5=1440$ prób. Wszystkie zakończyły się
+wykonalnym planem. Łączny czas obliczeń wyniósł 84\,121,291~s, czyli
+około 23,37~godziny.
+
+\paragraph{Jak wybrano konfiguracje.}
+Najpierw porównano wykonalność. Przy jednakowej wykonalności decydowało
+odchylenie od najlepszego wyniku na każdej mapie. Dla danego celu
+obliczono medianę pięciu prób każdego kandydata. Najniższą z sześciu
+median przyjęto za punkt odniesienia. Jeśli wyniosła 50~km, a inny
+kandydat uzyskał 51~km, jego względny nadmiar wynosił
+$(51-50)/50=2\%$. Dla każdej konfiguracji obliczono następnie medianę
+takich nadmiarów na 24 mapach. Mniejsza wartość oznaczała lepszy wynik.
+Dalsze remisy rozstrzygały kolejno krótsza mediana czasu obliczeń
+i identyfikator kandydata.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Strojenie GA. Mediany nadmiaru względem najlepszej konfiguracji na danej mapie}
+  \label{tab:strojenie}
+  \small
+  \begin{tabular}{@{}crrrrr@{}}
+    \toprule
+    & & & & \multicolumn{2}{c}{Nadmiar celu [\%]} \\
+    \cmidrule(l){5-6}
+    Wariant & Populacja & Pokolenia & Mutacja & Dystans & Makespan \\ \midrule
+    01 & 60 & 200 & 0,15 & 1,2336 & 1,3203 \\
+    02 & 60 & 200 & 0,30 & 0,3967 & 0,4167 \\
+    03 & 80 & 150 & 0,15 & \textbf{0,0970} & 0,7580 \\
+    04 & 80 & 150 & 0,30 & 1,4901 & 0,0840 \\
+    05 & 100 & 120 & 0,15 & 0,3651 & \textbf{0,0762} \\
+    06 & 100 & 120 & 0,30 & 1,3279 & 0,0839 \\
+    \bottomrule
+  \end{tabular}
+  \zrodlo{Opracowanie własne na podstawie \path{tuning_candidates.csv}.}
+\end{table}
+
+Dla dystansu wybrano wariant 03, a dla czasu zakończenia wariant 05
+(tabela~\ref{tab:strojenie}). W obu przypadkach prawdopodobieństwo mutacji
+wyniosło 0,15. Nie była to jednak zawsze korzystniejsza wartość.
+Przy populacji 60 osobników zwiększenie jej do 0,30 poprawiło wynik
+obu celów. Przy populacji 80 osobników poprawiło czas zakończenia,
+ale pogorszyło dystans. Ponieważ wraz z populacją zmieniano limit
+pokoleń, porównanie pokazuje kompromis między tymi parametrami
+przy podobnym budżecie. Nie pozwala określić wpływu każdego z nich osobno.
+
+Dla makespanu różnica między wariantami 05 i 06 wyniosła zaledwie
+0,0077 punktu procentowego. Wybór 05 wynikał z ustalonej reguły
+i nie dowodzi istotnej przewagi tej konfiguracji. Mediany czasu obliczeń
+dla tych wariantów wyniosły odpowiednio 41,40~s i 43,13~s. Identyczny budżet
+nominalny nie oznacza identycznej liczby różnych ocenionych chromosomów
+ani jednakowego czasu pracy programu.
+
+\section{Benchmark końcowy}
+
+Po wyborze konfiguracji nie zmieniano modelu, generatora, algorytmów, funkcji celu, ziaren ani danych. Benchmark wykonała wersja 0.6.1 na czystym commicie źródłowym \texttt{f4fe56c5ac2c167046207978ef0664f43eb1f8e7}. Do obliczeń użyto Pythona 3.11.9, NumPy 2.4.6 i SciPy 1.17.1 w systemie Windows. Późniejsza wersja 0.7.0 dodała historyczną walidację i raportowanie, lecz nie modyfikowała surowych rezultatów.
+
+Dla każdego z 60 scenariuszy i dwóch celów NN uruchomiono raz, natomiast GA 30 razy:
+
+\begin{align}
+  N_{\mathrm{NN}} &= 60\cdot2\cdot1 = 120, \\
+  N_{\mathrm{GA}} &= 60\cdot2\cdot30 = 3600, \\
+  N_{\mathrm{razem}} &= N_{\mathrm{NN}}+N_{\mathrm{GA}} = 3720.
+\end{align}
+
+Powstało 120 par scenariusz--cel. Każda zawiera jeden wynik NN i 30 wyników GA; powtórzenia opisują zmienność algorytmu, a nie nowe scenariusze.
+
+Protokół określa ziarna dla kolejnych uruchomień GA. NN nie wykonuje losowań. Wyniki zapisywano po każdym uruchomieniu, co pozwalało wznowić benchmark od pierwszego brakującego rekordu.
+
+Integralność pliku CSV, migawki eksperymentu i raportu walidacji sprawdzono po zapisaniu 3720 rekordów. Suma czasów algorytmów wyniosła około 65 godzin i 32 minuty.
+
+\section{Agregacja i miary różnicy}
+
+Dla scenariusza $s$, celu $c$ i trzydziestu powtórzeń algorytmu genetycznego
+obliczono medianę
+\begin{equation}
+  \widetilde{G}_{s,c}=\operatorname{median}
+  \left(G_{s,c,1},\ldots,G_{s,c,30}\right).
+\end{equation}
+Następnie wartość tę sparowano z pojedynczym deterministycznym wynikiem
+$N_{s,c}$. Różnicę zdefiniowano jako
+\begin{equation}
+  \Delta_{s,c}=N_{s,c}-\widetilde{G}_{s,c},
+\end{equation}
+a zmianę procentową jako
+\begin{equation}
+  I_{s,c}=100\%\cdot\frac{\Delta_{s,c}}{N_{s,c}}.
+\end{equation}
+
+Dla przykładu w pierwszym scenariuszu testowym z 10 dostawami,
+rozkładem skupionym i standardowymi ograniczeniami NN zakończył plan
+po 67,0053~min. Mediana 30 prób GA wyniosła 47,1402~min.
+Różnica wyniosła zatem 19,8651~min, a poprawa względem NN
+około 29,65\%. Do porównania końcowego trafiła z tej mapy jedna różnica.
+Pozostałe 59 map miało dokładnie taką samą wagę.
+
+\section{Testy statystyczne}
+
+Dla każdego celu przeprowadzono dwustronny test rangowanych znaków
+Wilcoxona \cite{ref13}. Hipoteza zerowa zakłada symetrię rozkładu
+sparowanych różnic wokół zera. Po pominięciu różnic zerowych test
+porządkuje wartości bezwzględne różnic i przypisuje im rangi.
+Dla jednakowych wartości stosuje średnią rangę. Następnie osobno sumuje
+rangi dodatnich i ujemnych różnic. Duża strata na jednej mapie może
+więc mieć większą rangę niż niewielka poprawa na innej mapie.
+
+Korelacja rangowo-biseryjna \cite{ref20} to różnica tych dwóch sum rang
+podzielona przez ich sumę. Przy przyjętej kolejności NN minus GA wyniki
+bliskie $+1$ oznaczają dużą przewagę rang po stronie GA, a bliskie $-1$
+po stronie NN. Wartość bliska zeru może wystąpić również wtedy, gdy
+znaczne różnice o przeciwnych znakach równoważą się.
+
+W dwóch głównych testach zastosowano korektę Holma \cite{ref15}
+przy poziomie istotności 0,05. W analizie eksploracyjnej dla każdego
+celu i czynnika utworzono osobną rodzinę porównań. Przykładowo trzy
+testy dystansu dla 10, 25 i 50 dostaw skorygowano łącznie. Porównania
+dla rozkładu przestrzennego utworzyły osobną rodzinę dwóch testów.
+
+Niepewność mediany oszacowano metodą bootstrap \cite{ref14}. Losowano
+ze zwracaniem tyle różnic scenariuszowych, ile liczyła badana grupa.
+Z każdej takiej próby obliczano medianę. Granicami przedziału ufności
+95\% były percentyle 2,5 i 97,5 z 10\,000 median. Użyto ziarna
+$20260828$, aby odtworzenie analizy dawało te same granice.
+
+\paragraph{Sprawdzenie powtarzalności.}
+W dodatkowym zestawieniu dla każdej mapy odjęto pierwszy kwartyl
+wyników GA od trzeciego. Oba kwartyle obliczono przez interpolację
+liniową pomiędzy sąsiednimi wynikami w uporządkowanej próbie.
+Otrzymany rozstęp opisuje zmienność na jednej mapie, podczas gdy
+przedział bootstrapowy dotyczy mediany różnic między metodami na wielu
+mapach. Pomylenie tych dwóch miar prowadziłoby do błędnego wniosku,
+że stabilny wynik GA na jednej mapie oznacza stabilną przewagę na innych.
+
+Wartości dla poszczególnych rozmiarów oraz liczby wygranych można
+odtworzyć z zapisanych wyników za pomocą \path{thesis/sprawdz_wyniki.py}.
+Skrypt odczytuje surowe wyniki i tabelę par scenariuszowych. Sprawdza
+liczbę różnych ziaren i zgodność median GA przed obliczeniem przekrojów.

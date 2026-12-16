@@ -1,11 +1,61 @@
+# Lokalne środowiska i cache Pythona
 .venv/
+venv/
+.env
+.env.local
 __pycache__/
 .pytest_cache/
-.codex-work/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
 *.py[cod]
-*.rar
-*.zip
-*.sqlite
+
+# Artefakty budowania pakietu
 build/
 dist/
 *.egg-info/
+
+# Lokalne wyniki z instrukcji README
+results/my_first_run/
+results/analysis_recreated/
+
+# Lokalne bazy, archiwa i pliki systemowe
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.rar
+*.zip
+*.7z
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Pliki pomocnicze LaTeX-a; źródła, grafiki i main.pdf pozostają śledzone
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.lol
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+
+# Lokalny katalog roboczy Codexa — może zawierać unikalne dane użytkownika
+.codex-work/
+
+# Tymczasowe pliki przygotowywane podczas renderowania dokumentów i prezentacji
+tmp/
+presentation/.build/
+.chart-data-*/
+~$*.docx
+~$*.pptx

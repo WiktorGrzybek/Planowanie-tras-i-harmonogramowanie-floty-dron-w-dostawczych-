@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from ..evaluation import build_drone_schedule, evaluate_solution
+from ..evaluation import (
+    TripSequences,
+    cached_schedule_builder,
+    evaluate_solution,
+    projected_metrics,
+)
 from ..geometry import euclidean_distance
 from ..models import DroneSchedule, Scenario, Solution
 from ..objective import ObjectiveConfig, ObjectiveMetric
@@ -8,29 +13,14 @@ from ..objective import ObjectiveConfig, ObjectiveMetric
 
 def _projected_key(
     schedules: dict[str, DroneSchedule],
-    drone_id: str,
     candidate_schedule: DroneSchedule,
     objective: ObjectiveConfig,
     neighbor_distance: float,
     delivery_id: str,
     operation: str,
 ) -> tuple[float, float, float, int, str, str, str]:
-    total_distance = sum(
-        candidate_schedule.total_distance_km
-        if schedule_id == drone_id
-        else schedule.total_distance_km
-        for schedule_id, schedule in schedules.items()
-    )
-    active_completion_times = [
-        candidate_schedule.completion_time_min
-        if schedule_id == drone_id
-        else schedule.completion_time_min
-        for schedule_id, schedule in schedules.items()
-    ]
-    makespan = max(
-        (value for value in active_completion_times if value is not None),
-        default=0.0,
-    )
+    drone_id = candidate_schedule.drone_id
+    total_distance, makespan = projected_metrics(schedules, candidate_schedule)
     if objective.normalized_metric is ObjectiveMetric.TOTAL_DISTANCE:
         return (
             total_distance,
@@ -65,46 +55,46 @@ def solve_nearest_neighbor(
 
     objective = objective or ObjectiveConfig()
     objective.validate()
-    trips_by_drone: dict[str, list[list[str]]] = {
-        drone.id: [] for drone in scenario.drones
+    schedule_for = cached_schedule_builder(scenario)
+    trips_by_drone: dict[str, TripSequences] = {
+        drone.id: () for drone in scenario.drones
     }
     schedules = {
-        drone.id: build_drone_schedule(scenario, drone, ())
+        drone.id: schedule_for(drone, ())
         for drone in scenario.drones
     }
     unassigned = {delivery.id for delivery in scenario.deliveries}
 
     deliveries = scenario.delivery_map()
     while unassigned:
+        remaining = sorted(unassigned)
         candidates: list[
             tuple[
                 tuple[float, float, float, int, str, str, str],
                 str,
                 str,
-                list[list[str]],
+                TripSequences,
                 DroneSchedule,
             ]
         ] = []
         for drone in scenario.drones:
             current_trips = trips_by_drone[drone.id]
-            for delivery_id in sorted(unassigned):
+            for delivery_id in remaining:
                 delivery = deliveries[delivery_id]
 
-                if current_trips:
-                    appended_trips = [list(trip) for trip in current_trips]
-                    last_id = appended_trips[-1][-1]
+                if current_trips and len(current_trips[-1]) < drone.max_deliveries:
+                    last_id = current_trips[-1][-1]
                     last = deliveries[last_id]
-                    appended_trips[-1].append(delivery_id)
-                    appended_schedule = build_drone_schedule(
-                        scenario, drone, appended_trips
+                    appended_trips = (
+                        *current_trips[:-1], (*current_trips[-1], delivery_id)
                     )
+                    appended_schedule = schedule_for(drone, appended_trips)
                     if appended_schedule.feasible:
                         neighbor_distance = euclidean_distance(
                             (last.x, last.y), (delivery.x, delivery.y)
                         )
                         key = _projected_key(
                             schedules,
-                            drone.id,
                             appended_schedule,
                             objective,
                             neighbor_distance,
@@ -121,20 +111,14 @@ def solve_nearest_neighbor(
                             )
                         )
 
-                new_trip_data = [
-                    *[list(trip) for trip in current_trips],
-                    [delivery_id],
-                ]
-                new_trip_schedule = build_drone_schedule(
-                    scenario, drone, new_trip_data
-                )
+                new_trip_data = (*current_trips, (delivery_id,))
+                new_trip_schedule = schedule_for(drone, new_trip_data)
                 if new_trip_schedule.feasible:
                     neighbor_distance = euclidean_distance(
                         scenario.depot, (delivery.x, delivery.y)
                     )
                     key = _projected_key(
                         schedules,
-                        drone.id,
                         new_trip_schedule,
                         objective,
                         neighbor_distance,

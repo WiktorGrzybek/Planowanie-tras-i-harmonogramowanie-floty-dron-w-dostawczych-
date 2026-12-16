@@ -1,0 +1,98 @@
+\chapter{Projekt systemu}
+
+\section{Zadania systemu}
+
+Program służy do eksperymentalnego planowania dostaw, a nie do sterowania
+rzeczywistym lotem. Użytkownik przygotowuje scenariusz, wybiera algorytm i cel,
+a następnie otrzymuje harmonogram, metryki oraz wizualizacje. Ten sam pakiet
+obsługuje również generowanie scenariuszy badawczych, strojenie GA, końcowy
+benchmark i analizę statystyczną.
+
+Najważniejsze funkcje obejmują:
+\begin{itemize}[leftmargin=1.8em,itemsep=0.2em]
+  \item wczytanie i sprawdzenie scenariusza JSON;
+  \item utworzenie planu metodą NN lub GA dla jednego wybranego celu;
+  \item wspólne obliczenie wykonalności, dystansu, makespanu i metryk pomocniczych;
+  \item zapis rozwiązania do JSON i CSV oraz utworzenie wykresów;
+  \item bezpieczne wykonanie, wznowienie i sprawdzenie eksperymentu.
+\end{itemize}
+
+Wszystkie operacje są dostępne przez plik \texttt{run\_demo.py}. Osobne
+podkomendy oddzielają krótką demonstrację od wielogodzinnego strojenia i
+benchmarku. Ogranicza to ryzyko przypadkowego nadpisania zamrożonych wyników.
+
+\section{Architektura}
+
+Kod podzielono według odpowiedzialności. Warstwa wejścia wczytuje argumenty,
+pliki JSON i konfiguracje. Modele domenowe opisują dostawy, drony, misje i
+harmonogramy. Wspólna warstwa oceny oblicza ograniczenia oraz metryki, z których
+korzystają oba algorytmy. Moduły eksperymentalne odpowiadają za scenariusze,
+strojenie, benchmark i walidację, natomiast analiza tworzy tabele i wykresy.
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{GUI lub CLI}\quad$\longrightarrow$\quad\fbox{Model i ocena}\quad$\longrightarrow$\quad\fbox{NN lub GA}\\[0.8em]
+  \fbox{Eksperyment}\quad$\longrightarrow$\quad\fbox{Walidacja}\quad$\longrightarrow$\quad\fbox{Analiza}
+  \caption{Uproszczony przepływ informacji w systemie}
+\zrodlo{Opracowanie własne.}
+\end{figure}
+
+Wspólna funkcja oceny jest istotną decyzją projektową. Dzięki niej różnica
+między NN i GA wynika ze sposobu poszukiwania rozwiązania, a nie z dwóch
+odmiennych implementacji ograniczeń lub metryk.
+
+\section{Przepływ danych}
+
+Podstawowy przebieg jest następujący:
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.2em]
+  \item moduł wejścia odczytuje dane o magazynie, dronach i dostawach oraz sprawdza ich poprawność;
+  \item wybrany algorytm buduje harmonogram;
+  \item ewaluator ponownie oblicza trasy, czasy i wykonalność;
+  \item moduł raportowania zapisuje wynik i wizualizacje.
+\end{enumerate}
+
+Pełny eksperyment dodaje trzy zabezpieczenia. Manifest łączy scenariusze z ich
+metadanymi i skrótami SHA-256. Migawka eksperymentu zapisuje konfigurację, środowisko i
+commit Git. Walidator wymaga oczekiwanej liczby rekordów, ziaren i konfiguracji,
+zanim analiza uzna dane za końcowe.
+
+Strojenie korzysta wyłącznie ze zbioru \texttt{tuning}. Dopiero po zamrożeniu
+parametrów benchmark odczytuje zbiór \texttt{test}. Ten podział zapobiega
+dopasowaniu metody do wyników końcowych.
+
+\section{Formaty i wymagania jakościowe}
+
+JSON przechowuje scenariusze, konfiguracje, rozwiązania i migawki eksperymentów. CSV służy
+do wyników tabelarycznych, a PNG do wykresów. Polecenie \texttt{init-db} pozwala przenieść scenariusze
+z plików JSON do lokalnej bazy SQLite. Eksperyment końcowy odczytuje pliki
+JSON wskazane w manifeście.
+
+Najważniejsze wymagania jakościowe to powtarzalne losowania, możliwość
+testowania modułów osobno, trwały zapis rekordów oraz jawna odmowa wznowienia,
+gdy zmienił się kod, protokół albo dane. System nie próbuje automatycznie
+naprawiać uszkodzonych wyników, ponieważ mogłoby to ukryć błąd eksperymentu.
+
+Wiersz poleceń obsługuje serie eksperymentów i ich walidację. Lokalny interfejs
+graficzny służy do pojedynczych symulacji. Użytkownik może zmieniać dane,
+wyznaczać trasy i obejrzeć podział dostaw między drony. Obie drogi korzystają
+z tego samego modelu, ograniczeń i algorytmów.
+
+\section{Rozdzielenie symulacji i eksperymentu}
+
+W interfejsie przeglądarkowym użytkownik pracuje na kopii przykładu.
+Po zmianie masy dostawy, danych drona albo celu program usuwa z widoku
+poprzedni wynik. Zapobiega to sytuacji, w której mapa odpowiada
+wcześniejszym danym, a panel pokazuje już nowe wartości.
+Zapis scenariusza tworzy plik do pobrania. Po ponownym wczytaniu trzeba
+wybrać cel oraz metodę i jeszcze raz wyznaczyć trasy.
+
+Obliczenia uruchamia lokalny serwer dostępny pod adresem
+\texttt{127.0.0.1}. Przeglądarka wysyła dane scenariusza, nazwę metody,
+cel i ziarno. Serwer sprawdza poprawność danych i przekazuje je
+do funkcji planującej. Odpowiedź zawiera misje, ich czasy i kolejność
+dostaw. Z tej samej odpowiedzi przeglądarka rysuje mapę, harmonogram
+i tabelę. Przełączenie widoku nie powoduje ponownego losowania populacji.
+
+Dostęp do strojenia i zbioru testowego pozostawiono w wierszu poleceń.
+Dzięki temu odtworzenie przykładu w interfejsie nie wymaga uruchamiania
+eksperymentu i nie nadpisuje danych badawczych.

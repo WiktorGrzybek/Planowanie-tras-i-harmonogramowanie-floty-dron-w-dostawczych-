@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 from collections import Counter
-from typing import Iterable, Mapping, Sequence
+from functools import lru_cache, partial
+from typing import Callable, Iterable, Mapping, Sequence
 
 from .geometry import euclidean_distance, path_distance
-from .models import Drone, DroneSchedule, Scenario, Solution, TripPlan
+from .models import Delivery, Drone, DroneSchedule, Scenario, Solution, TripPlan
 from .objective import ObjectiveConfig
 
 _EPS = 1e-9
+TripSequences = tuple[tuple[str, ...], ...]
+ScheduleBuilder = Callable[[Drone, TripSequences], DroneSchedule]
+TripBuilder = Callable[[Drone, tuple[str, ...], int, float], TripPlan]
 
 
 def build_trip_plan(
@@ -20,13 +24,24 @@ def build_trip_plan(
 ) -> TripPlan:
     """Oblicz metryki i ograniczenia pojedynczej misji baza-baza."""
 
-    delivery_ids_tuple = tuple(delivery_ids)
+    return _scheduled_trip(
+        scenario, scenario.delivery_map(), drone, tuple(delivery_ids), trip_index, start_time_min
+    )
+
+
+def _scheduled_trip(
+    scenario: Scenario,
+    deliveries_by_id: Mapping[str, Delivery],
+    drone: Drone,
+    delivery_ids_tuple: tuple[str, ...],
+    trip_index: int,
+    start_time_min: float | None,
+) -> TripPlan:
     if not delivery_ids_tuple:
         raise ValueError("Misja musi zawierać co najmniej jedną dostawę.")
     if trip_index < 1:
         raise ValueError("Numer misji musi być dodatni.")
 
-    deliveries_by_id = scenario.delivery_map()
     unknown = [item for item in delivery_ids_tuple if item not in deliveries_by_id]
     if unknown:
         raise ValueError(f"Nieznane identyfikatory dostaw: {', '.join(sorted(set(unknown)))}")
@@ -89,6 +104,13 @@ def build_drone_schedule(
     """Ułóż misje drona chronologicznie z czasem przygotowania między nimi."""
 
     trip_sequences = tuple(tuple(delivery_ids) for delivery_ids in trips)
+    trip_for = partial(_scheduled_trip, scenario, scenario.delivery_map())
+    return _assemble_schedule(drone, trip_sequences, trip_for)
+
+
+def _assemble_schedule(
+    drone: Drone, trip_sequences: TripSequences, trip_for: TripBuilder
+) -> DroneSchedule:
     if any(not delivery_ids for delivery_ids in trip_sequences):
         raise ValueError("Pusta misja nie może należeć do harmonogramu.")
 
@@ -97,13 +119,7 @@ def build_drone_schedule(
     for index, delivery_ids in enumerate(trip_sequences, start=1):
         if plans:
             next_start += drone.turnaround_time_min
-        plan = build_trip_plan(
-            scenario,
-            drone,
-            delivery_ids,
-            trip_index=index,
-            start_time_min=next_start,
-        )
+        plan = trip_for(drone, delivery_ids, index, next_start)
         plans.append(plan)
         next_start = plan.completion_time_min
 
@@ -127,6 +143,28 @@ def build_drone_schedule(
         completion_time_min=completion_time_min,
         feasible=not trip_violations,
         violations=trip_violations,
+    )
+
+
+def cached_schedule_builder(scenario: Scenario) -> ScheduleBuilder:
+    """Zachowaj misje i harmonogramy tylko w obrębie jednego uruchomienia algorytmu."""
+
+    # Wszystkie próby w tym wywołaniu korzystają z tych samych dostaw.
+    trip_for = lru_cache(maxsize=2048)(partial(_scheduled_trip, scenario, scenario.delivery_map()))
+    return lru_cache(maxsize=1024)(partial(_assemble_schedule, trip_for=trip_for))
+
+
+def projected_metrics(
+    schedules: Mapping[str, DroneSchedule], candidate: DroneSchedule
+) -> tuple[float, float]:
+    """Oblicz dystans i czas floty po zmianie harmonogramu jednego drona."""
+    projected = [
+        candidate if drone_id == candidate.drone_id else schedule
+        for drone_id, schedule in schedules.items()
+    ]
+    return (
+        sum(schedule.total_distance_km for schedule in projected),
+        max((schedule.completion_time_min or 0.0 for schedule in projected), default=0.0),
     )
 
 
