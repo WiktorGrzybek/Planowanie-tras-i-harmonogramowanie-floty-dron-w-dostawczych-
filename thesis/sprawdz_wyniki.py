@@ -15,18 +15,40 @@ def read_csv(path):
         return list(csv.DictReader(stream))
 
 
+def check_pair(pair, rows):
+    """Odtwórz jedną parę metod wyłącznie z wyników poszczególnych prób."""
+    label = f"{pair['scenario']} ({pair['objective_metric']})"
+    baseline = [r for r in rows if r["algorithm"] == "nearest_neighbor"]
+    runs = [r for r in rows if r["algorithm"] == "genetic_algorithm"]
+    if len(baseline) != 1:
+        raise ValueError(f"{label}: oczekiwano jednego wyniku NN.")
+    if len(runs) != 30 or len({r["algorithm_seed"] for r in runs}) != 30:
+        raise ValueError(f"{label}: oczekiwano 30 różnych ziaren GA.")
+    for field in ("size", "spatial_distribution", "constraint_profile"):
+        if any(r[field] != pair[field] for r in rows):
+            raise ValueError(f"{label}: niezgodne pole {field}.")
+    nn = float(baseline[0]["objective_value"])
+    values = [float(r["objective_value"]) for r in runs]
+    ga = median(values)
+    difference = nn - ga
+    expected = {
+        "nn_value": nn,
+        "ga_median_value": ga,
+        "difference_nn_minus_ga": difference,
+        "improvement_percent": 100 * difference / nn if nn else 0.0,
+    }
+    for field, number in expected.items():
+        if not isclose(number, float(pair[field]), rel_tol=0, abs_tol=1e-8):
+            raise ValueError(f"{label}: pole {field} nie zgadza się z surowymi wynikami.")
+    return nn, ga, values, runs
+
+
 def summarize(pairs, runs_by_scenario):
     wins = losses = 0
     spreads, better_runs, runs = [], [], []
     for pair in pairs:
         name = pair["scenario"]
-        rows = runs_by_scenario[name, pair["objective_metric"]]
-        if len(rows) != 30 or len({r["algorithm_seed"] for r in rows}) != 30:
-            raise ValueError(f"{name}: oczekiwano 30 różnych ziaren GA.")
-        values = [float(r["objective_value"]) for r in rows]
-        ga, nn = median(values), float(pair["nn_value"])
-        if not isclose(ga, float(pair["ga_median_value"]), rel_tol=0, abs_tol=1e-8):
-            raise ValueError(f"{name}: mediana GA nie zgadza się z tabelą par.")
+        nn, ga, values, rows = check_pair(pair, runs_by_scenario[name, pair["objective_metric"]])
         wins += ga < nn
         losses += ga > nn
         q1, _, q3 = quantiles(values, n=4, method="inclusive")
@@ -51,8 +73,10 @@ def main():
         raise ValueError("Oczekiwano pełnego benchmarku i tabeli ze 120 parami.")
     runs_by_scenario = defaultdict(list)
     for row in raw:
-        if row["algorithm"] == "genetic_algorithm":
-            runs_by_scenario[row["scenario"], row["objective_metric"]].append(row)
+        runs_by_scenario[row["scenario"], row["objective_metric"]].append(row)
+    keys = {(p["scenario"], p["objective_metric"]) for p in pairs}
+    if len(keys) != len(pairs) or keys != runs_by_scenario.keys():
+        raise ValueError("Tabela musi zawierać dokładnie jedną parę dla każdego scenariusza i celu.")
     for goal, label in (("makespan", "Czas [min]"), ("total_distance", "Dystans [km]")):
         print(label)
         for size in ("10", "25", "50"):

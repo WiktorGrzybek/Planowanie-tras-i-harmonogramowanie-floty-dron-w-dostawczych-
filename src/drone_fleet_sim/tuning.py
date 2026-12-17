@@ -9,11 +9,7 @@ from pathlib import Path
 from time import perf_counter
 from typing import Any
 
-import matplotlib
 import numpy as np
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 from .algorithms import GeneticAlgorithmConfig, solve_genetic
 from .configuration import ExperimentProtocol
@@ -624,6 +620,12 @@ def _write_tuning_artifacts(
     summary: dict[str, object],
     output_root: Path,
 ) -> tuple[Path, Path, Path]:
+    # Sama weryfikacja wyników nie wymaga ładowania biblioteki wykresów.
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     candidates_path = output_root / "tuning_candidates.csv"
     fields = (
         "objective_metric",

@@ -26,8 +26,9 @@ const model = {
   modified: false,
   revision: 0,
 };
-const fmt = (n, digits = 2) =>
-  Number.isFinite(n) ? n.toLocaleString("pl-PL", { maximumFractionDigits: digits }) : "—";
+const formatNumber = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2 });
+const formatSeconds = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 3 });
+const fmt = (n) => Number.isFinite(n) ? formatNumber.format(n) : "—";
 const isNN = (plan) => plan.algorithm === "nearest_neighbor";
 const shortName = (plan) => (isNN(plan) ? "NN" : "GA");
 const fullName = (plan) => (isNN(plan) ? "Najbliższy sąsiad" : "Genetyczny");
@@ -515,17 +516,19 @@ function renderSchedule() {
   }
   const wrap = el("div", "timeline");
   box.append(wrap);
+  // Skala pozostaje stała przy przełączaniu między NN i GA.
+  const endTime = Math.max(...model.solutions.map((p) => p.makespan_min));
   wrap.append(
     el("h3", null, fullName(plan) + " · harmonogram misji"),
     el(
       "p",
       "route-detail",
-      "Wspólna oś czasu od 0 do " +
-        fmt(plan.makespan_min) +
-        " min. Kreskowane pola oznaczają przygotowanie następnej misji.",
+      "Oś czasu od 0 do " + fmt(endTime) + " min. " +
+        (model.solutions.length > 1 ? "Skala jest taka sama dla NN i GA. " : "") +
+        "Kreskowanie oznacza przerwę techniczną.",
     ),
   );
-  const span = plan.makespan_min || 1;
+  const span = endTime || 1;
   for (const s of plan.schedules) {
     const idx = model.scenario.drones.findIndex((d) => d.id === s.drone_id);
     const shade = color(Math.max(idx, 0));
@@ -615,7 +618,7 @@ function renderResults() {
       fmt(p.total_distance_km) + " km",
       fmt(p.empty_distance_km) + " km",
       p.trip_count,
-      fmt(p.runtime_s, 3) + " s",
+      (p.runtime_s < 0.001 ? "< 0,001" : formatSeconds.format(p.runtime_s)) + " s",
       p.unassigned_delivery_ids.length,
     ];
     vs.forEach((v, i) =>
@@ -645,7 +648,8 @@ function renderResults() {
       const message =
         Math.abs(diff) < 1e-8
           ? "Oba plany dają tę samą wartość wybranego celu."
-          : lead + " " + verb + fmt(Math.abs(diff)) + (byTime ? " min." : " km.");
+          : lead + " " + verb + (Math.abs(diff) < 0.01 ? "mniej niż 0,01" : fmt(Math.abs(diff))) +
+            (byTime ? " min." : " km.");
       box.append(el("p", "insight", "W tym scenariuszu: " + message));
     }
   }

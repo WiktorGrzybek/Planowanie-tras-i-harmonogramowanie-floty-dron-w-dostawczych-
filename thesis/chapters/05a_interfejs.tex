@@ -28,12 +28,12 @@ wyznaczyć trasy. Własny scenariusz można zapisać do pliku JSON i otworzyć p
 \end{figure}
 
 \paragraph{Jak odczytać czas.}
-Mapa pokazuje, dokąd leci dron. Zakładka „Harmonogram” odpowiada na drugie pytanie:
-kiedy ostatni dron wróci do magazynu? Każdy dron ma osobny wiersz na wspólnej osi czasu.
-Położenie początku paska wskazuje start misji, a jego koniec oznacza powrót do magazynu.
-Jeżeli ten sam dron wylatuje ponownie, odcinek między misjami oznacza przygotowanie do startu.
-O wartości makespanu decyduje pasek kończący się najpóźniej. W tabeli pod harmonogramem
-łatwo odróżnić ten symulowany czas w minutach od czasu obliczeń programu w sekundach.
+W zakładce „Harmonogram” każdy dron ma osobny wiersz. Początek paska oznacza
+start misji, koniec wskazuje powrót do magazynu, a kreskowanie oznacza
+przygotowanie do kolejnego lotu. Przy przełączaniu między NN i GA skala
+osi czasu pozostaje taka sama. Można więc porównać, gdzie kończy się
+ostatni pasek każdego planu. Tabela pod wykresem podaje czas pracy floty
+w minutach, a czas obliczeń programu w sekundach.
 W przykładzie z ziarnem 42 obie metody wykonują po trzy misje.
 W planie NN ostatni dron wraca po 27,29~min, a w planie GA po 22,86~min.
 Zmiana kolejności i przydziału skraca więc pracę floty o 4,44~min
@@ -46,7 +46,8 @@ wraca już D1, po wizycie w czterech punktach. Jego trasa ma
 14,14~km. Przy prędkości 45~km/h sam lot zajmuje 18,86~min,
 a obsługa czterech paczek kolejne 4~min. Otrzymujemy zatem 22,86~min.
 
-\begin{figure}[htbp]
+\newpage
+\begin{figure}[!ht]
   \centering
   \includegraphics[width=\linewidth]{figures/gui_harmonogram.png}
   \caption[Harmonogram i porównanie planów]{Harmonogram dla wybranego algorytmu oraz porównanie obu planów. Pod każdym paskiem podano czasy i kolejność odwiedzanych punktów.}
@@ -55,15 +56,13 @@ a obsługa czterech paczek kolejne 4~min. Otrzymujemy zatem 22,86~min.
 \end{figure}
 
 \paragraph{Co zmienia wybór celu.}
-Tabela~\ref{tab:planer-dwa-cele} przedstawia wynik na tej samej mapie
-po zmianie tylko jednej opcji w formularzu. Po wybraniu dystansu
-obie metody dzielą dostawy na dwie pętle i zostawiają D3 w magazynie.
-Dla jednej z pętli odwrócenie kierunku lotu nie zmienia jej długości.
-Przydział pętli do drona ma jednak znaczenie dla czasu powrotu, bo
-D1 leci szybciej niż D2. Stąd ten sam dystans może oznaczać dwa
-różne czasy zakończenia.
+Po wybraniu dystansu obie metody dzielą dostawy na dwie pętle
+i zostawiają D3 w magazynie (tabela~\ref{tab:planer-dwa-cele}).
+Flota pokonuje w obu planach 37,65~km. D1 leci jednak szybciej niż D2,
+więc zamiana przydzielonych im pętli zmienia czas powrotu ostatniego
+drona z 36,73 na 33,11~min.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \caption{Wpływ wyboru celu na przykładzie ośmiu dostaw}
   \label{tab:planer-dwa-cele}

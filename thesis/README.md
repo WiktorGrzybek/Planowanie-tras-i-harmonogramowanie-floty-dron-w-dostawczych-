@@ -4,10 +4,6 @@
 autora, tytuł i kolejność rozdziałów. Skład opiera się na klasie `urdpl.cls`
 oraz znaku uczelni z dostarczonego szablonu `ThesisLatexUR.zip`.
 
-W publicznej wersji pracy pominięto numer albumu. Przygotowując egzemplarz
-dla uczelni, uzupełnij pole `\noAlbum{...}` w lokalnej kopii `main.tex`
-i skompiluj ją poza publicznym repozytorium.
-
 ## Kompilacja w Windows
 
 1. Zainstaluj dystrybucję LaTeX z programami `pdflatex` i `bibtex`.
@@ -40,6 +36,8 @@ i skompiluj ją poza publicznym repozytorium.
 ## Sprawdzenie liczb z rozdziału 7
 
 Po walidacji danych według głównego README uruchom w katalogu projektu
-`python thesis/sprawdz_wyniki.py`. Polecenie odtwarza liczby wygranych
-i remisów, mediany rozstępów międzykwartylowych i liczbę wcześniejszych
-zatrzymań z zapisanych danych. Nie uruchamia algorytmów i nie zapisuje wyników.
+`python thesis/sprawdz_wyniki.py`. Skrypt porównuje 120 par z danymi
+źródłowymi. Dla każdej mapy i celu sprawdza wynik NN, medianę 30 prób GA,
+różnicę i poprawę procentową. Następnie odtwarza liczby wygranych i remisów,
+mediany rozstępów międzykwartylowych oraz liczbę wcześniejszych zatrzymań.
+Nie uruchamia algorytmów i nie zapisuje wyników.

@@ -14,6 +14,23 @@ from drone_fleet_sim.scenario_io import scenario_from_dict
 EXAMPLES = Path(__file__).resolve().parents[1] / "data" / "scenarios"
 
 
+@pytest.mark.parametrize(("objective", "expected"), [
+    ("makespan", [(3, 42.65, 27.29), (3, 40.14, 22.86)]),
+    ("total_distance", [(2, 37.65, 36.73), (2, 37.65, 33.11)]),
+])
+def test_gui_reproduces_eight_delivery_example_from_thesis(objective, expected):
+    scenario = json.loads((EXAMPLES / "small.json").read_text(encoding="utf-8"))
+    plans = plan({"scenario": scenario, "algorithm": "both", "objective": objective, "seed": 42})
+    assert [p["algorithm"] for p in plans["solutions"]] == ["nearest_neighbor", "genetic"]
+    for result, metrics in zip(plans["solutions"], expected, strict=True):
+        assert result["feasible"]
+        assert (
+            result["trip_count"],
+            round(result["total_distance_km"], 2),
+            round(result["makespan_min"], 2),
+        ) == metrics
+
+
 @pytest.fixture
 def payload():
     scenario = json.loads((EXAMPLES / "small.json").read_text(encoding="utf-8"))

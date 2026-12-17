@@ -2,15 +2,15 @@
 
 \section{Realizacja celu pracy}
 
-Celem było stworzenie i zbadanie systemu planowania tras i harmonogramów heterogenicznej floty dronów. Pakiet w Pythonie obejmuje wspólny model ograniczeń, NN, GA, obsługę danych, wizualizacje i kompletny przepływ eksperymentalny. Oddzielono strojenie od testu, zapisano ziarna i konfiguracje, a migawki eksperymentów i sumy SHA-256 pozwalają zweryfikować pochodzenie wyników.
+W ramach pracy powstał symulator planowania dostaw dla floty dronów o różnych parametrach. Umożliwia porównanie dwóch algorytmów na tej samej mapie. W planerze można też sprawdzić, jak zmiana masy paczki lub parametrów drona wpływa na przydział dostaw i godziny powrotów.
 
 \section{Najważniejsze wnioski badawcze}
 
 GA skrócił czas do ostatniego powrotu w 58 z 60 scenariuszy. Mediana różnicy wyniosła 9,87~min, a mediana poprawy względnej 14,19\%. Efekt rangowo-biseryjny wyniósł 0,997. Przewaga utrzymała się we wszystkich badanych grupach, dlatego GA jest uzasadniony, gdy liczy się czas zakończenia całego planu.
 
-Dla dystansu mediana poprawy wyniosła 6,58\%, lecz test nie potwierdził ogólnej przewagi ($p=0{,}373$). GA wygrywał przy 10 i 25 dostawach, a przy 50 NN był lepszy o medianę 18,40 km. Wynik zagregowany ukrywa więc zmianę kierunku efektu.
+Dla dystansu mediana poprawy wyniosła 6,58\%, lecz test nie potwierdził ogólnej przewagi GA ($p=0{,}373$). Przy 10 i 25 dostawach GA wyznaczył krótsze trasy na 39 z 40 map. Na jednej mapie był remis. Przy 50 dostawach NN wygrał na wszystkich 20 mapach, a mediana jego przewagi wyniosła 18,40~km.
 
-GA był typowo 834 razy wolniejszy dla makespanu i 933 razy dla dystansu. NN działał w ułamku sekundy i również osiągnął pełną wykonalność. Wybór metody powinien więc zależeć od celu oraz dostępnego czasu obliczeń.
+Obie metody obsłużyły wszystkie dostawy. Iloraz median czasu obliczeń GA i NN wyniósł około 834 dla czasu zakończenia i 933 dla dystansu.
 
 \section{Wnioski inżynierskie}
 
@@ -18,17 +18,15 @@ Wspólny ewaluator zapewnił obu algorytmom identyczne obliczenia i ograniczenia
 
 \section{Ograniczenia}
 
-W badaniu wykorzystano mapy 2D z jednym magazynem i najwyżej 50 dostawami. Pomija pogodę, pełny model energii, przeszkody, kolizje, awarie, okna czasowe i zamówienia dynamiczne. GA wykorzystuje proste operatory i stały budżet, a strojenie sześciu konfiguracji nie rozdziela czystego wpływu populacji od liczby pokoleń. Ograniczenia te wyznaczają zakres wniosków.
+W badaniu wykorzystano mapy 2D z jednym magazynem i najwyżej 50 dostawami. Model pomija m.in. pogodę, zużycie energii, przeszkody i napływ nowych zamówień. Liczba dronów rosła wraz z liczbą dostaw, więc obserwowanych różnic nie można przypisać wyłącznie liczbie paczek. Strojenie przy zbliżonym budżecie ocen nie pozwala też rozdzielić wpływu wielkości populacji i liczby pokoleń.
 
 \section{Możliwe kierunki rozwoju}
 
-Interfejs graficzny pozwala teraz obejrzeć, jak po zmianie parametrów floty zmienia się przydział zadań. Odczyt wyniku dla pojedynczej mapy uzupełnia analizę 60 scenariuszy. W kolejnym eksperymencie warto sprawdzić, czy zwiększenie budżetu obliczeń GA zmieni wynik dystansowy dla 50 dostaw. Przejście od symulacji do lotu w terenie wymagałoby osobnego modelu energii, uwzględnienia przestrzeni powietrznej i weryfikacji bezpieczeństwa.
+W kolejnym eksperymencie warto zachować stałą liczbę dronów i sprawdzić, czy zwiększenie budżetu obliczeń GA zmieni wynik dystansowy dla 50 dostaw. Przejście od symulacji do lotów w terenie wymagałoby m.in. modelu zużycia energii i weryfikacji bezpieczeństwa.
 
 \section{Rekomendacja}
 
-Jeśli plan trzeba przedstawić od razu, punktem wyjścia może być NN.
-Gdy najważniejszy jest wcześniejszy powrót całej floty i na obliczenia
-jest więcej czasu, wyniki przemawiają za GA. Przy ograniczaniu kilometrów
-warto w pierwszej kolejności sprawdzić rozmiar zadania. Na wszystkich
-badanych mapach z 50 dostawami szybszy obliczeniowo NN wyznaczył zarazem
-krótsze trasy.
+Jeżeli flota czeka na decyzję, warto zacząć od NN. Gdy plan można
+przygotować z wyprzedzeniem i liczy się wcześniejszy powrót ostatniego
+drona, wyniki przemawiają za GA. Przy ograniczaniu dystansu warto
+porównać obie trasy, zwłaszcza w większych zadaniach.

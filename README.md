@@ -82,9 +82,11 @@ W Windows po wykonaniu kroków 1–3 możesz też dwukrotnie kliknąć plik
 2. Kliknij **Wyznacz trasy**. Przełączaj **NN** i **GA** nad mapą. Romb to
    magazyn, kółka to odbiorcy, a kolor trasy wskazuje drona. Każda misja kończy
    się powrotem do magazynu.
-3. Przejdź do **Harmonogramu**. Koniec najpóźniejszego paska wyznacza koniec
-   pracy floty. W tym przykładzie NN kończy po **27,29 min**, a GA po **22,86 min**.
-   Kolumna **Obliczenia** podaje osobno czas pracy programu w sekundach.
+3. Przejdź do **Harmonogramu** i przełączaj NN oraz GA. Oś czasu ma tę samą
+   skalę dla obu planów. Koniec ostatniego paska oznacza powrót całej floty.
+   W tym przykładzie dla NN ostatni wraca D2 po **27,29 min**, a dla GA
+   ostatni wraca D1 po **22,86 min**. Kolumna **Obliczenia** podaje osobno
+   czas pracy programu w sekundach.
 4. Wróć do mapy. Kliknij **P01**, zmień masę z 0,8 na **4 kg**, zastosuj
    zmianę i ponownie wyznacz trasy. Obie metody wskażą P01 jako dostawę bez
    przydziału. Czerwony punkt na mapie wskazuje paczkę, a pod tabelą zobaczysz
@@ -101,8 +103,8 @@ Planer działa na tym komputerze. Jeśli karta nie otworzy się automatycznie,
 skopiuj do przeglądarki adres wypisany w terminalu. Polecenie
 `python run_demo.py gui --no-browser --port 8080` ustala adres
 `http://127.0.0.1:8080/`. Planer obsługuje maksymalnie 30 dostaw i 8 dronów.
-Demonstracyjny GA używa populacji 24 osobników, do 35 pokoleń i progu 12
-pokoleń bez poprawy i prawdopodobieństwa mutacji 0,25. Trasy zależą od danych,
+W demonstracji GA używa 24 osobników i prawdopodobieństwa mutacji 0,25.
+Kończy obliczenia po 35 pokoleniach lub po 12 pokoleniach bez poprawy. Trasy zależą od danych,
 celu i ziarna. Czas obliczeń może się różnić między uruchomieniami.
 
 ![Plan dostaw w aplikacji Lotnia](thesis/figures/gui_plan.png)
@@ -185,8 +187,8 @@ python run_demo.py analyze results/benchmark_test/raw_results.csv --output resul
 
 To polecenie nie uruchamia NN ani GA.
 
-Liczby zwycięstw i remisów oraz zmienność wyników GA z rozdziału 7
-można sprawdzić bez zapisu nowych plików poleceniem
+Zgodność 120 par NN i GA z surowymi wynikami, liczbę zwycięstw i remisów
+oraz zmienność wyników GA z rozdziału 7 można sprawdzić poleceniem
 `python thesis/sprawdz_wyniki.py`.
 
 ## Najważniejsze wyniki
